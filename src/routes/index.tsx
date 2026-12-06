@@ -31,12 +31,12 @@ function Index() {
 
   if (playtest && localPlaytest !== false) {
     return localPlaytest
-      ? <AuthProvider localPlaytest><SoloDnD lighthouseOnly={playtest === "lighthouse"} oneShotOnly={playtest === "mvp"} /></AuthProvider>
+      ? <AuthProvider guest><SoloDnD lighthouseOnly={playtest === "lighthouse"} oneShotOnly={playtest === "mvp"} /></AuthProvider>
       : <div className="min-h-screen bg-stone-950" />;
   }
 
   return (
-    <AuthProvider>
+    <AuthProvider guest>
       <OnboardingShell />
     </AuthProvider>
   );

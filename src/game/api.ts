@@ -5,7 +5,7 @@
 // chat history + user message, returns the DM's plain text reply.
 // ─────────────────────────────────────────────────────────────────
 
-import { supabase } from "@/integrations/supabase/client";
+import { getGuestDmClient } from "@/integrations/supabase/guestClient";
 import type { DmUsage } from "../../supabase/functions/_shared/dm-provider";
 import type { DMRequest } from "../../supabase/functions/_shared/dm-security";
 import type { Ally, Character, ChatMessage, Enemy } from "./types";
@@ -87,7 +87,8 @@ export async function requestDmResult(request: DMRequest): Promise<DmResponse> {
     return await response.json() as DmResponse;
   }
 
-  const { data, error } = await supabase.functions.invoke<DmResponse>("dungeon-master", {
+  const guest = await getGuestDmClient();
+  const { data, error } = await guest.functions.invoke<DmResponse>("dungeon-master", {
     body: request,
   });
   if (error) throw error;

@@ -5,7 +5,7 @@ type Props = {
   arc: Arc;
   title?: string;
   finds: string[];
-  onSaveSession: () => void;
+  onSaveSession?: () => void;
   onMenu: () => void;
 };
 
@@ -61,11 +61,11 @@ export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu }:
         </section>
 
         <div className="space-y-2">
-          <button type="button" onClick={onSaveSession}
+          {onSaveSession && <button type="button" onClick={onSaveSession}
             title={t("sessionReport.description")}
             className="w-full rounded-xl border border-amber-800 bg-stone-900 py-3 font-semibold text-amber-200 hover:bg-amber-950 focus-visible:outline-amber-500">
             {t("sessionReport.save")}
-          </button>
+          </button>}
           <button type="button" disabled
             className="w-full rounded-xl border border-stone-700 bg-stone-900 py-3 font-semibold text-stone-500">
             {t("arcCompleted.supportLater")}

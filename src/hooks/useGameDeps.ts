@@ -22,6 +22,7 @@ export type PendingAction =
   | null;
 
 export type GameDeps = {
+  isGuest: boolean;
   heroIdentity?: HeroNarrativeIdentity;
   // i18n
   t: TFunction;

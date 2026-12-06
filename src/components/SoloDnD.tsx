@@ -83,7 +83,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
 } = {}) {
   const { t, i18n: i18nInstance } = useTranslation();
   const language: "en" | "ru" = i18nInstance.language === "ru" ? "ru" : "en";
-  const { user, profile, resetOnboarding } = useAuth();
+  const { user, profile, resetOnboarding, isGuest } = useAuth();
   const playerName = hallName ?? profile?.spirit_name;
   const [pendingGenderChar, setPendingGenderChar] = useState<Character | null>(null);
   const [chosenAddress, setChosenAddress] = useState<HeroAddress | null>(() =>
@@ -386,7 +386,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   const doSaveRef = useRef<GameDeps["doSaveRef"]["current"]>(() => {});
 
   const deps: GameDeps = {
-    t, language, heroIdentity,
+    t, language, heroIdentity, isGuest,
     stateRef, dispatch,
     setHp, setInventory, setEffects, setEnemies, setAllies, setMessages,
     setSpellSlots, setInCombat, setBerserkChargesLeft, setBerserkUsedThisCombat,
@@ -606,7 +606,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
             className="fixed inset-0 z-[80] flex items-center justify-center px-4" style={{ background: "rgba(0,0,0,0.85)" }}>
             <div className="max-w-sm w-full bg-stone-900 border border-amber-900/50 rounded-2xl p-6 space-y-3" style={{ fontFamily: "serif" }}>
               {hallLobby && character && !arc?.completed &&
-                <p className="text-sm leading-relaxed text-amber-200">{t("onboarding.lobby.replaceActive")}</p>}
+                <p className="text-sm leading-relaxed text-amber-200">{t(isGuest ? "onboarding.lobby.guestReplaceActive" : "onboarding.lobby.replaceActive")}</p>}
               <p id="hero-address-heading" className="text-amber-100/90 text-base leading-relaxed">{t("onboarding.gender_prompt")}</p>
               {([
                 ["male", t("onboarding.gender_male")],
@@ -640,7 +640,8 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 className="w-full py-3 rounded-xl bg-amber-700 text-stone-950 font-bold disabled:opacity-50"
               >
                 {t(hallLobby && character && !arc?.completed
-                  ? "onboarding.lobby.confirmReplace" : "onboarding.gender_confirm")}
+                  ? (isGuest ? "onboarding.lobby.confirmGuestReplace" : "onboarding.lobby.confirmReplace")
+                  : "onboarding.gender_confirm")}
               </button>
               {hallLobby && <button type="button" onClick={() => setPendingGenderChar(null)}
                 className="w-full rounded-xl border border-stone-700 py-2.5 font-semibold text-amber-100 hover:border-amber-700">
@@ -780,7 +781,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           arc={arc}
           title={hallLobby && completion ? t(hallTitleKeys(completion)) : undefined}
           finds={adventureFinds}
-          onSaveSession={exportSession}
+          onSaveSession={isGuest && hallLobby ? undefined : exportSession}
           onMenu={() => { setArcCompletedDismissed(true); returnToHall(); }}
         />
       )}
@@ -835,14 +836,14 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
             <button onClick={returnToHall} disabled={loading || preparingArc} className="text-stone-400 text-sm hover:text-stone-300 transition-colors whitespace-nowrap disabled:opacity-50">← {t(hallLobby ? "onboarding.lobby.back" : "common.menu")}</button>
             <LanguageSwitcher disabled={loading || preparingArc || !!pendingTurn} onBeforeChange={handleLanguageBeforeChange} />
           </div>
-          <button
+          {(!isGuest || !hallLobby) && <button
             type="button"
             onClick={exportSession}
             title={t("sessionReport.description")}
             className="col-start-1 row-start-2 justify-self-start text-left text-xs text-stone-400 underline decoration-stone-700 underline-offset-2 hover:text-amber-200 focus-visible:outline-amber-500 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-center"
           >
             {t("sessionReport.save")}
-          </button>
+          </button>}
           {character && (
             <AdventureHud character={character} name={playerName} appearance={appearance}
               hp={hp} gold={gold} onNameClick={handleDevTap} />

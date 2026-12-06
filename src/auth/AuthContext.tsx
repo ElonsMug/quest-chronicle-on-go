@@ -27,7 +27,7 @@ type AuthCtx = {
   session: Session | null;
   profile: Profile | null;
   save: GameSave | null;
-  isPreview: boolean;
+  isGuest: boolean;
   refreshProfile: () => Promise<void>;
   refreshSave: () => Promise<void>;
   signInGoogle: () => Promise<{ error?: string }>;
@@ -43,19 +43,15 @@ export function useAuth() {
   return v;
 }
 
-export function AuthProvider({ children, localPlaytest = false }: {
+export function AuthProvider({ children, guest = false }: {
   children: ReactNode;
-  localPlaytest?: boolean;
+  guest?: boolean;
 }) {
-  const [loading, setLoading] = useState(!localPlaytest);
+  const [loading, setLoading] = useState(!guest);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [save, setSave] = useState<GameSave | null>(null);
-
-  const isPreview =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("preview_onboarding") === "true";
 
   const loadProfile = useCallback(async (uid: string) => {
     const { data } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
@@ -69,7 +65,7 @@ export function AuthProvider({ children, localPlaytest = false }: {
 
   // Auth listener FIRST, then session check (avoids race conditions).
   useEffect(() => {
-    if (localPlaytest) return;
+    if (guest) return;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
       setSession(sess);
       setUser(sess?.user ?? null);
@@ -95,7 +91,7 @@ export function AuthProvider({ children, localPlaytest = false }: {
     });
 
     return () => sub.subscription.unsubscribe();
-  }, [localPlaytest, loadProfile, loadSave]);
+  }, [guest, loadProfile, loadSave]);
 
   const refreshProfile = useCallback(async () => {
     if (user) await loadProfile(user.id);
@@ -128,7 +124,7 @@ export function AuthProvider({ children, localPlaytest = false }: {
   return (
     <Ctx.Provider
       value={{
-        loading, user, session, profile, save, isPreview,
+        loading, user, session, profile, save, isGuest: guest,
         refreshProfile, refreshSave, signInGoogle, signOut, resetOnboarding,
       }}
     >

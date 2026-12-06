@@ -44,7 +44,7 @@ export function useGameSession(deps: GameDeps, fromHallRoom = false) {
     char: Character, currentHp: number, currentInv: string[],
     currentEff: string[], msgs: ChatMessage[],
   ) {
-    if (typeof window === "undefined") return;
+    if (deps.isGuest || typeof window === "undefined") return;
     const recent = msgs.filter(m => m.role === "assistant").slice(-3)
       .map(m => (m.parsed?.narrative || m.content).slice(0, 100)).join(" → ");
     const save = {
