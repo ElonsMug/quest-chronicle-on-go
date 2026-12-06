@@ -31,6 +31,7 @@ export function CombatPanel({
     <div className="space-y-2">
       <div className="grid grid-cols-4 gap-2">
         <button
+          data-choice-sound
           onClick={onAttackClick}
           className="flex flex-col items-center py-3 rounded-xl text-stone-900 font-bold active:scale-95 transition-transform"
           style={{ background: "linear-gradient(135deg,#d97706,#92400e)", fontFamily: "serif" }}
@@ -41,6 +42,7 @@ export function CombatPanel({
 
         {character.id === "warrior" && (
           <button
+            data-choice-sound
             onClick={berserkUsedThisCombat ? undefined : onSpecial}
             disabled={berserkUsedThisCombat}
             className="flex flex-col items-center py-3 rounded-xl font-bold active:scale-95 transition-transform disabled:opacity-40"
@@ -56,6 +58,7 @@ export function CombatPanel({
         )}
         {character.id === "rogue" && (
           <button
+            data-choice-sound
             onClick={didDodgeLastTurn ? onSpecial : undefined}
             disabled={!didDodgeLastTurn}
             className="flex flex-col items-center py-3 rounded-xl font-bold active:scale-95 transition-transform disabled:opacity-40"
@@ -71,8 +74,10 @@ export function CombatPanel({
         )}
         {character.id === "mage" && spellSlots && (
           <button
+            data-choice-sound
             onClick={spellSlots.current > 0 ? onToggleSpells : undefined}
             disabled={spellSlots.current === 0}
+            aria-expanded={showSpellMini}
             className="flex flex-col items-center py-3 rounded-xl font-bold active:scale-95 transition-transform disabled:opacity-40"
             style={{
               background: spellSlots.current > 0 ? "linear-gradient(135deg,#3b82f6,#1e40af)" : "#292524",
@@ -81,11 +86,13 @@ export function CombatPanel({
             }}
           >
             <span className="text-xl">✦</span>
-            <span className="text-xs mt-0.5">{spellSlots.current}/{spellSlots.max}</span>
+            <span className="mt-0.5 text-xs leading-tight">{t("spells.title")}</span>
+            <span className="text-xs tabular-nums">{spellSlots.current}/{spellSlots.max}</span>
           </button>
         )}
 
         <button
+          data-choice-sound
           onClick={onDefend}
           className="flex flex-col items-center py-3 rounded-xl border border-stone-700 bg-stone-900 font-bold active:scale-95 transition-transform"
           style={{ color: "#fde68a", fontFamily: "serif" }}
@@ -97,6 +104,7 @@ export function CombatPanel({
         </button>
 
         <button
+          data-choice-sound
           onClick={onFreeInput}
           className="flex flex-col items-center py-3 rounded-xl border border-stone-600 bg-stone-950 font-bold active:scale-95 transition-transform"
           style={{ color: "#78716c", fontFamily: "serif" }}
@@ -109,6 +117,7 @@ export function CombatPanel({
       {showSpellMini && spells && spells.map((s, i) => (
         <button
           key={i}
+          data-choice-sound
           onClick={() => onCastSpell(s)}
           className="w-full text-left px-3 py-2 rounded-lg bg-stone-900 border border-blue-900/60 hover:border-blue-700 transition-colors"
           style={{ fontFamily: "serif" }}

@@ -2,10 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useTranslation } from "react-i18next";
 import { Volume2, VolumeX } from "lucide-react";
 import hallUrl from "@/assets/hall-theme.m4a?url";
+import exploreUrl from "@/assets/exploration-theme.m4a?url";
+import battleUrl from "@/assets/combat-theme.m4a?url";
 import choiceUrl from "@/assets/choice-click.wav?url";
 
 const tracks = {
   hall: { url: hallUrl, volume: 0.18 },
+  explore: { url: exploreUrl, volume: 0.17 },
+  battle: { url: battleUrl, volume: 0.14 },
 };
 type Track = keyof typeof tracks;
 type TrackStatus = "idle" | "loading" | "ready" | "error";
@@ -163,6 +167,7 @@ export function GameMusicProvider({ children }: { children: ReactNode }) {
       }
       playLoop(current, track, buffer);
       setStatus("ready");
+      if (track === "explore") void loadBuffer(current, "battle").catch(() => {});
     }).catch(() => {
       if (cancelled) return;
       setEnabled(false);

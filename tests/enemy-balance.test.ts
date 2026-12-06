@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { balanceEnemy, resolveEnemyAttack } from "../src/game/enemyBalance.ts";
+import { balanceEnemy, counterattackArmorClass, finalBossStats, resolveEnemyAttack } from "../src/game/enemyBalance.ts";
 import type { Enemy } from "../src/game/types.ts";
 
 const enemy: Enemy = {
@@ -25,6 +25,13 @@ test("Dodge rolls twice and uses the lower result without rolling damage on a mi
   });
   assert.deepEqual([attack.first, attack.second, attack.die, attack.hit, attack.damageDealt], [12, 5, 5, false, 0]);
   assert.equal(values.length, 0);
+});
+
+test("Shield prevents a counterattack that would hit the mage's base AC", () => {
+  const boss = { ...enemy, ...finalBossStats, hp: finalBossStats.maxHp, isBoss: true };
+  const roll = (sides: number) => sides === 20 ? 10 : 1;
+  assert.equal(resolveEnemyAttack(boss, counterattackArmorClass(11, false, true), 8, false, roll).hit, false);
+  assert.equal(resolveEnemyAttack(boss, counterattackArmorClass(11, false, false), 8, false, roll).hit, true);
 });
 
 test("the reported mid-boss has a 4 HP cap against a rogue but the final boss stays dangerous", () => {

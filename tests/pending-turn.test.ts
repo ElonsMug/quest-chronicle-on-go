@@ -27,3 +27,9 @@ test("a pending surrender keeps the settlement option after a reload", () => {
   const turn = { messageIndex: 0, requestText: "Resolve surrender", resolution: { disengagement: "surrender" } };
   assert.equal(readPendingTurn(JSON.parse(JSON.stringify(turn)), messages, [])?.resolution.disengagement, "surrender");
 });
+
+test("retrying the Shield turn keeps the bonus without recasting", () => {
+  const messages: ChatMessage[] = [{ role: "user", content: "[Shield cast: +5 AC until next turn]" }];
+  const turn: PendingTurn = { messageIndex: 0, requestText: messages[0].content, resolution: { shield: true } };
+  assert.equal(readPendingTurn(JSON.parse(JSON.stringify(turn)), messages, [])?.resolution.shield, true);
+});

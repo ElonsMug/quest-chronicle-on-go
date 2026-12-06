@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ARC_TEMPLATES, computeNextArc, createArcFromTemplate, finalEncounterOutcome, parseArcVariation } from "../src/game/arcs.ts";
+import { ARC_TEMPLATES, classifyArcEnemy, computeNextArc, createArcFromTemplate, finalEncounterOutcome, parseArcVariation } from "../src/game/arcs.ts";
 import { claimCombatReward, createCombatLoot, earnedCombatReward, plannedCombatReward } from "../src/game/combatLoot.ts";
 import { advanceFinale, beginFinale, completionGold, fallbackFinalePlan } from "../src/game/arcFinale.ts";
 import { gameReducer } from "../src/game/reducer.ts";
@@ -115,4 +115,13 @@ test("an immediate objective with no beneficiary can finish as soon as the boss 
   assert.equal(pending.finale?.stage, "recognition");
   assert.equal(advanceFinale(pending, "report"), null);
   assert.equal(advanceFinale(pending, "finish")?.arc.completed, true);
+});
+
+test("the final antagonist uses one canonical set of stats, including when restoring a damaged boss", () => {
+  const inconsistent = { ...boss, hp: 32, maxHp: 32, ac: 16, attackBonus: 5, damage: "d8+3" };
+  const normalized = classifyArcEnemy(inconsistent, arc);
+  assert.deepEqual([normalized.hp, normalized.maxHp, normalized.ac, normalized.attackBonus, normalized.damage],
+    [28, 28, 15, 3, "d8+2"]);
+  assert.equal(classifyArcEnemy({ ...inconsistent, hp: 11 }, arc, true).hp, 11);
+  assert.equal(classifyArcEnemy({ ...inconsistent, hp: 0 }, arc, true).hp, 0);
 });

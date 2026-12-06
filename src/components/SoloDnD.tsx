@@ -15,7 +15,8 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { captureCombatCheckpoint, readCombatCheckpoint, type CombatCheckpoint } from "@/game/combatCheckpoint";
 import { combatReference } from "@/game/combatReferences";
 import { midBossArtifactBonus, readCombatLoot } from "@/game/combatLoot";
-import type { Arc } from "@/game/arcs";
+import { classifyArcEnemy, type Arc } from "@/game/arcs";
+import { formatCombatAction } from "@/game/combatLog";
 import { stripEnemyAttackRolls } from "@/game/combatTurn";
 import { readPendingTurn, type PendingTurn } from "@/game/pendingTurn";
 import i18n from "@/i18n";
@@ -24,20 +25,19 @@ import { supabase } from "@/integrations/supabase/client";
 
 // ─── Pure game logic ─────────────────────────────────────────────
 import type {
-  Spell,
   Character,
   ChatMessage,
   Enemy,
   Ally,
   PendingRoll,
 } from "@/game/types";
-import { buildCharacters } from "@/game/characters";
+import { buildCharacters, fireBoltSpell } from "@/game/characters";
 import { buildDevScenes } from "@/game/devScenes";
 import { parseDMResponse } from "@/game/parser";
 import { callDM } from "@/game/api";
 import { canSettleGold, currentSceneMessageIndex, storyChoices } from "@/game/sceneMessages";
 import { isScoutKit, vendorPrice } from "@/game/vendor";
-import { isDrinkPotionAction, isPotion } from "@/game/inventory";
+import { isDrinkPotionAction, isFireBoltScroll, isPotion } from "@/game/inventory";
 import { downloadSessionReport } from "@/game/sessionReport";
 import { gameReducer } from "@/game/reducer";
 import { initialGameState } from "@/game/state";
@@ -136,12 +136,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   const [showSpellMini, setShowSpellMini] = useState(false);
   const [selectingTarget, setSelectingTarget] = useState(false);
   // What the target picker is for. Null when picker is closed.
-  const [pendingAction, setPendingAction] = useState<
-    | { type: "attack" }
-    | { type: "sneak" }
-    | { type: "spell"; spell: Spell }
-    | null
-  >(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [freeInputPlaceholder, setFreeInputPlaceholder] = useState("");
   const [showDev, setShowDev] = useState(false);
   const [showDefeated, setShowDefeated] = useState(false);
@@ -293,17 +288,26 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     }
     if (Array.isArray(gs.inventory)) dispatch({ type: "SET_INVENTORY", inventory: gs.inventory as string[] });
     if (Array.isArray(gs.effects)) dispatch({ type: "SET_EFFECTS", effects: gs.effects as string[] });
-    if (Array.isArray(gs.enemies)) dispatch({ type: "SET_ENEMIES", enemies: gs.enemies as Enemy[] });
+    const savedEnemies = Array.isArray(gs.enemies) ? gs.enemies as Enemy[] : [];
+    if (Array.isArray(gs.enemies)) {
+      dispatch({ type: "SET_ENEMIES", enemies: savedEnemies.map(enemy => classifyArcEnemy(enemy, savedArc, true)) });
+    }
     if (Array.isArray(gs.allies)) dispatch({ type: "SET_ALLIES", allies: gs.allies as Ally[] });
     if (Array.isArray(gs.messages)) {
       const savedMessages = gs.messages as ChatMessage[];
-      const savedEnemies = Array.isArray(gs.enemies) ? gs.enemies as Enemy[] : [];
       dispatch({ type: "SET_MESSAGES", messages: savedMessages });
       setPendingTurn(readPendingTurn(gs.pendingTurn ?? gs.pendingCombatTurn, savedMessages, savedEnemies));
+      if (gs.pendingRoll && typeof gs.pendingRoll === "object") setPendingRoll(gs.pendingRoll as PendingRoll);
       if (gs.inCombat) {
-        combatCheckpointRef.current = readCombatCheckpoint(gs.combatCheckpoint, ch.id, savedMessages.length);
+        const checkpoint = readCombatCheckpoint(gs.combatCheckpoint, ch.id, savedMessages.length);
+        combatCheckpointRef.current = checkpoint ? {
+          ...checkpoint,
+          resources: {
+            ...checkpoint.resources,
+            enemies: checkpoint.resources.enemies.map(enemy => classifyArcEnemy(enemy, checkpoint.resources.arc, true)),
+          },
+        } : null;
         if (gs.pendingInitiative === true) setPendingInitiative(true);
-        if (gs.pendingRoll && typeof gs.pendingRoll === "object") setPendingRoll(gs.pendingRoll as PendingRoll);
       }
     }
     if (gs.spellSlots) dispatch({ type: "SET_SPELL_SLOTS", slots: gs.spellSlots as { current: number; max: number } });
@@ -320,7 +324,11 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   const completion = useMemo(() => hallCompletion(arc) ?? lastCompletion, [arc, lastCompletion]);
   const endedInDefeat = !!closedDefeat && closedDefeat.arcId === arc?.id;
   const activeAdventure = !!character && !arc?.completed && !endedInDefeat;
-  useMusicScene(screen === "select" && hallLobby ? "hall" : undefined);
+  const musicScene = screen === "select" && hallLobby ? "hall"
+    : screen === "game" && activeAdventure && hp > 0 && !preparingArc
+      ? (inCombat ? "battle" : "explore")
+      : undefined;
+  useMusicScene(musicScene);
   const gameState = useMemo(() => ({
     ...game,
     combatCheckpoint: game.inCombat ? combatCheckpointRef.current : null,
@@ -405,7 +413,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     setDidDodgeLastTurn, setDefensiveStance, setSurpriseAdvantage,
     setLoading, setPendingRoll, setPendingInitiative, setPendingTurn,
     setFreeInput, setFreeText,
-    setSelectingTarget, setPendingAction: setPendingAction as React.Dispatch<React.SetStateAction<PendingAction>>,
+    setSelectingTarget, setPendingAction,
     setShowSpellMini, setShowSpells,
     setDefeatPending, setDefeatDismissed, setShowDefeated,
     setNegotiationDeclined, setScreen, setPreparingArc, setArcCompletedDismissed,
@@ -758,7 +766,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     !negotiationDeclined && !!character;
 
   function openTargetPickerOr(
-    action: { type: "attack" } | { type: "sneak" } | { type: "spell"; spell: Spell },
+    action: NonNullable<PendingAction>,
     fallback: () => void,
   ) {
     const live = stateRef.current.enemies.filter(e => e.hp > 0);
@@ -771,6 +779,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   }
 
   const showCombatButtons = !loading && !pendingTurn && !freeInput && !pendingRoll && !pendingInitiative && !showDefeated && !defeatPending && inCombat && !!character;
+  const canUseScroll = showCombatButtons && !showNegotiation && !selectingTarget;
   const showStoryActions = !!character && !arc?.completed && !arc?.finale && !retryOpening && !loading && !pendingTurn && !freeInput && !pendingRoll
     && !pendingInitiative && !showDefeated && !defeatPending && !inCombat;
   const goldOffer = showStoryActions ? parsed?.goldOffer : null;
@@ -921,6 +930,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
           <div className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:row-span-2">
             <button onClick={hp <= 0 && defeatPending ? requestEndAdventure : returnToHall} disabled={loading || preparingArc} className="text-stone-400 text-sm hover:text-stone-300 transition-colors whitespace-nowrap disabled:opacity-50">{hp <= 0 && defeatPending ? t("heroSave.end") : `← ${t(hallLobby ? "onboarding.lobby.back" : "common.menu")}`}</button>
+            <GameMusicToggle />
             <LanguageSwitcher disabled={loading || preparingArc || !!pendingTurn} onBeforeChange={handleLanguageBeforeChange} />
           </div>
           {(!isGuest || !hallLobby) && <button
@@ -985,10 +995,20 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           gold={gold}
           inCombat={inCombat}
           canUsePotion={showCombatButtons && !pendingPotionInfoRef.current}
+          canUseScroll={canUseScroll}
           turnLocked={loading || !!pendingTurn}
           filter={invFilter}
           onFilterChange={setInvFilter}
-          onUseItem={handleUseItem}
+          onUseItem={(item, index) => {
+            if (!isFireBoltScroll(item)) {
+              handleUseItem(item, index);
+              return;
+            }
+            if (!canUseScroll) return;
+            const spell = fireBoltSpell(t);
+            setActiveTab("story");
+            openTargetPickerOr({ type: "spell", spell, scrollIndex: index }, () => void handleSpell(spell, undefined, index));
+          }}
           onShortRest={handleShortRest}
           onLongRest={handleLongRest}
         />
@@ -1024,7 +1044,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                     ? "bg-stone-950 border border-stone-800 text-stone-500 text-xs font-mono"
                     : "bg-stone-800 text-stone-300"
                 }`}>
-                  {isSystem ? msg.content.replace(/^\[/, "").replace(/\]$/, "") : msg.content}
+                  {formatCombatAction(msg.content, t)}
                 </div>
               </div>
             );
@@ -1035,7 +1055,9 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
             <div key={i} className="space-y-2">
               <div className="bg-stone-900/60 rounded-2xl rounded-tl-sm px-4 py-4 border border-stone-800/40 max-w-full overflow-hidden">
                 <p className="text-amber-100/90 text-sm leading-relaxed whitespace-pre-line" style={{ fontFamily: "serif", overflowWrap: "break-word", wordBreak: "break-word" }}>
-                  {msg.source === "client" ? p.narrative : stripEnemyAttackRolls(p.narrative)}
+                  {msg.source === "client"
+                    ? (language === "ru" ? p.narrative.replace(/\bvs\s+КД\s*/g, "против КД ") : p.narrative)
+                    : stripEnemyAttackRolls(p.narrative)}
                 </p>
                 {p.newItem && <div className="mt-2 text-xs text-amber-500">✦ {t("dm.receivedItem", { item: p.newItem })}</div>}
               </div>
@@ -1079,7 +1101,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           {arc?.finale && arc.finalePlan && !arc.completed && !loading && !pendingTurn && !inCombat && activeTab === "story" && (
             <div className="space-y-2">
               {arc.finale.stage === "objective" && arc.finalePlan.objective && (
-                <button onClick={() => narrative.chooseFinaleAction("objective")}
+                <button data-choice-sound onClick={() => narrative.chooseFinaleAction("objective")}
                   className="w-full rounded-xl border border-amber-800 bg-stone-900 px-4 py-3 text-left font-bold text-amber-200">
                   {arc.finalePlan.objective.action}
                 </button>
@@ -1087,12 +1109,12 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
               {arc.finale.stage === "recognition" && (
                 <>
                   {arc.finalePlan.recognition && (
-                    <button onClick={() => narrative.chooseFinaleAction("report")}
+                    <button data-choice-sound onClick={() => narrative.chooseFinaleAction("report")}
                       className="w-full rounded-xl border border-amber-800 bg-stone-900 px-4 py-3 text-left font-bold text-amber-200">
                       {t("arcCompleted.reportBack", { recipient: arc.finalePlan.recognition.recipient })}
                     </button>
                   )}
-                  <button onClick={() => narrative.chooseFinaleAction("finish")}
+                  <button data-choice-sound onClick={() => narrative.chooseFinaleAction("finish")}
                     className="w-full rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-left text-stone-300">
                     {t("arcCompleted.continueToEnding")}
                   </button>
@@ -1154,19 +1176,19 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 {t("negotiation.prompt", { name: leader.name })}
               </div>
               <button
-                onClick={() => void handleAcceptSurrender(leader.name)}
+                data-choice-sound onClick={() => void handleAcceptSurrender(leader.name)}
                 className="w-full py-3 rounded-xl font-bold text-stone-900 active:scale-95 transition-transform"
                 style={{ background: "linear-gradient(135deg,#d97706,#92400e)", fontFamily: "serif" }}>
                 🤝 {t("negotiation.accept")}
               </button>
               <button
-                onClick={() => { setNegotiationDeclined(true); void handleChoice(i18n.t("system.keepAttacking", { name: leader.name })); }}
+                data-choice-sound onClick={() => { setNegotiationDeclined(true); void handleChoice(i18n.t("system.keepAttacking", { name: leader.name })); }}
                 className="w-full py-3 rounded-xl border border-red-900/60 bg-stone-900 text-red-300 font-bold active:scale-95 transition-transform"
                 style={{ fontFamily: "serif" }}>
                 ⚔️ {t("negotiation.keepAttacking")}
               </button>
               <button
-                onClick={() => void handleLetThemGo(leader.name)}
+                data-choice-sound onClick={() => void handleLetThemGo(leader.name)}
                 className="w-full py-3 rounded-xl border border-stone-700 bg-stone-900 text-stone-300 font-bold active:scale-95 transition-transform"
                 style={{ fontFamily: "serif" }}>
                 🚪 {t("negotiation.letGo")}
@@ -1218,7 +1240,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 <div className="space-y-1 pl-2 border-l-2 border-amber-900/60">
                   <div className="text-xs text-stone-500 px-2">{t("combat.selectTarget")}</div>
                   {enemies.map((en, i) => en.hp > 0 && (
-                    <button key={i}
+                    <button key={i} data-choice-sound
                       onClick={() => {
                         const action = pendingAction;
                         setSelectingTarget(false);
@@ -1226,7 +1248,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                         const reference = combatReference("enemy", i);
                         if (action.type === "attack") void handleAttack(reference);
                         else if (action.type === "sneak") void handleSneak(reference);
-                        else if (action.type === "spell") void handleSpell(action.spell, reference);
+                        else if (action.type === "spell") void handleSpell(action.spell, reference, action.scrollIndex);
                       }}
                       className="w-full text-left px-3 py-2 rounded-lg bg-stone-900 border border-stone-700 hover:border-amber-700 text-amber-100 text-sm transition-colors"
                       style={{ fontFamily: "serif" }}>
@@ -1241,7 +1263,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 </div>
               )}
               {character && !heroicSurgeUsed && enemies.some(e => e.isBoss) && hp < (character.maxHp * 0.5) && (
-                <button
+                <button data-choice-sound
                   onClick={async () => {
                     useHeroicSurge();
                     const bossIndex = stateRef.current.enemies.findIndex(enemy => enemy.isBoss && enemy.hp > 0);
@@ -1269,7 +1291,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
             <button
               type="button"
               disabled={!canSettleGold(gold, goldOffer.amount)}
-              onClick={() => void narrative.confirmGoldOffer(choiceSourceMessageIndex)}
+              data-choice-sound onClick={() => void narrative.confirmGoldOffer(choiceSourceMessageIndex)}
               className="w-full rounded-xl border border-amber-800 bg-stone-900 px-4 py-3 text-left text-amber-100 disabled:opacity-50"
             >
               <span className="block font-bold">
@@ -1278,7 +1300,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
               <span className="block text-sm text-stone-300">{goldOffer.reason}</span>
             </button>
             {goldOffer.amount < 0 && (
-              <button onClick={() => void narrative.declinePaidOffer(choiceSourceMessageIndex)}
+              <button data-choice-sound onClick={() => void narrative.declinePaidOffer(choiceSourceMessageIndex)}
                 className="w-full rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-left text-sm text-amber-100">
                 {t("goldOffer.decline")}
               </button>
@@ -1290,14 +1312,14 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
               <h3 className="text-sm font-semibold text-amber-200">{t(`vendor.roles.${vendor.role}`)}</h3>
               {vendorTipAvailable && (
                 <button type="button" disabled={gold < vendorPrice}
-                  onClick={() => void narrative.buyFromVendor(choiceSourceMessageIndex, "tip")}
+                  data-choice-sound onClick={() => void narrative.buyFromVendor(choiceSourceMessageIndex, "tip")}
                   className="block w-full rounded-lg border border-amber-800 px-3 py-2 text-left text-sm text-amber-100 disabled:opacity-50">
                   {t("vendor.buyTip", { price: vendorPrice })}
                 </button>
               )}
               {vendorKitAvailable && (
                 <button type="button" disabled={gold < vendorPrice}
-                  onClick={() => void narrative.buyFromVendor(choiceSourceMessageIndex, "kit")}
+                  data-choice-sound onClick={() => void narrative.buyFromVendor(choiceSourceMessageIndex, "kit")}
                   className="block w-full rounded-lg border border-amber-800 px-3 py-2 text-left text-sm text-amber-100 disabled:opacity-50">
                   <span className="block">{t("vendor.buyKit", { price: vendorPrice })}</span>
                   <span className="text-xs text-stone-300">{t("vendor.kitEffect")}</span>
@@ -1307,7 +1329,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           )}
           {vendor && displayedChoices.length === 0 && (
             <button type="button"
-              onClick={() => narrative.chooseStoryAction({ num: "", text: t("vendor.leave"), check: null })}
+              data-choice-sound onClick={() => narrative.chooseStoryAction({ num: "", text: t("vendor.leave"), check: null })}
               className="w-full rounded-xl border border-stone-700 bg-stone-900 px-4 py-3 text-left text-sm text-amber-100">
               {t("vendor.leave")}
             </button>
@@ -1321,7 +1343,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 </p>
               )}
               {displayedChoices.map((choice, i) => (
-                <button key={i} onClick={() => { if (!drinkFromStory(choice.text)) narrative.chooseStoryAction(choice); }} disabled={loading}
+                <button key={i} data-choice-sound onClick={() => { if (!drinkFromStory(choice.text)) narrative.chooseStoryAction(choice); }} disabled={loading}
                   className="w-full text-left px-4 py-3 rounded-xl border border-stone-700 bg-stone-900/95 text-amber-100 text-sm leading-snug transition-all active:scale-[0.98] hover:border-amber-700/50 hover:bg-stone-800"
                   style={{ fontFamily: "serif", overflowWrap: "break-word", wordBreak: "break-word" }}>
                   <span className="text-amber-600 font-bold mr-2">{choice.num}.</span>{choice.text}
@@ -1335,7 +1357,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                   )}
                 </button>
               ))}
-              <button disabled={loading} onClick={() => {
+              <button data-choice-sound disabled={loading} onClick={() => {
                 trackEvent("free_input_used", {
                   characterId: stateRef.current.character?.id,
                   messageNumber: stateRef.current.messages.length,
@@ -1361,7 +1383,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                   className="flex-1 py-2.5 rounded-xl border border-stone-700 bg-stone-900 text-stone-400 text-sm hover:text-stone-300 transition-colors">
                   {t("common.cancel")}
                 </button>
-                <button onClick={() => { const action = freeText.trim(); if (action && !drinkFromStory(action)) void handleChoice(action); }}
+                <button data-choice-sound onClick={() => { const action = freeText.trim(); if (action && !drinkFromStory(action)) void handleChoice(action); }}
                   disabled={!freeText.trim()}
                   className="flex-[2] py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95"
                   style={{

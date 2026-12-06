@@ -10,7 +10,7 @@ import { turnMessages, type TurnResolution } from "@/game/pendingTurn";
 import { canSettleGold, currentSceneMessageIndex, getSocialFailure, stagePaidOffer } from "@/game/sceneMessages";
 import type { StoryChoice } from "@/game/abilityChecks";
 import { isPotion } from "@/game/inventory";
-import { balanceEnemy } from "@/game/enemyBalance";
+import { balanceEnemy, counterattackArmorClass } from "@/game/enemyBalance";
 import { hasScoutKitBonus, isScoutKit, scoutKitBonus, scoutKitName, spendScoutKit, vendorPrice, type VendorPurchase } from "@/game/vendor";
 import { combatLootItemName, earnedCombatReward, isCombatLootItem, plannedCombatReward, type CombatReward } from "@/game/combatLoot";
 import i18n from "@/i18n";
@@ -21,7 +21,7 @@ import { parseDMResponse } from "@/game/parser";
 import { reportLanguageLeaks } from "@/game/langGuard";
 import { callDM, isDmUnavailable } from "@/game/api";
 import { advanceFinale, beginFinale, fallbackFinalePlan, type FinaleAction } from "@/game/arcFinale";
-import { computeNextArc, finalEncounterOutcome, type Arc } from "@/game/arcs";
+import { classifyArcEnemy, computeNextArc, finalEncounterOutcome, type Arc } from "@/game/arcs";
 import { trackEvent } from "@/lib/analytics";
 import type { GameDeps } from "./useGameDeps";
 
@@ -125,12 +125,11 @@ export function useNarrative(deps: GameDeps) {
 
     if (parsed.newEnemies?.length) {
       const wasInCombat = currentEnemies.length > 0;
-      const phase = stateRef.current.arc?.phase;
-      parsed.newEnemies = parsed.newEnemies.map(enemy => balanceEnemy({
-        ...enemy,
-        isBoss: enemy.isBoss && (phase === undefined || phase === 5),
-        isMidBoss: enemy.isMidBoss && (phase === undefined || phase === 3),
-      }));
+      const arc = stateRef.current.arc;
+      parsed.newEnemies = parsed.newEnemies.map(enemy => {
+        const classified = classifyArcEnemy(enemy, arc);
+        return balanceEnemy(arc && arc.phase !== 5 ? { ...classified, isBoss: false } : classified);
+      });
       newEnemies = [...newEnemies, ...parsed.newEnemies];
       setEnemies(newEnemies);
       setInCombat(true);
@@ -386,7 +385,9 @@ export function useNarrative(deps: GameDeps) {
     const { newHp, newInv, newEff, newEnemies } = applyParsed(parsed, currentHp, availableInventory, currentEff, currentEnemies);
     let finalHp = newHp;
     if (!parsed.initiativeTrigger && !parsed.combatEnd && parsed.enemyAttacks.length > 0) {
-      const { log, hp } = deps.executeEnemyAttacksRef.current(parsed.enemyAttacks, newEnemies, char.ac - (context.berserkAttack || stateRef.current.berserkChargesLeft > 0 ? 2 : 0), newHp, context.dodge);
+      const berserk = context.berserkAttack === true || stateRef.current.berserkChargesLeft > 0;
+      const ac = counterattackArmorClass(char.ac, berserk, context.shield === true);
+      const { log, hp } = deps.executeEnemyAttacksRef.current(parsed.enemyAttacks, newEnemies, ac, newHp, context.dodge);
       finalHp = hp;
       if (log) {
         newMsgs.push({ role: "assistant", source: "client", content: log, parsed: parseDMResponse(log) });
@@ -592,10 +593,10 @@ export function useNarrative(deps: GameDeps) {
       : context.noCheck ? "[CLIENT ACTION WITHOUT A CHECK: Continue this action directly without requesting a roll or adding a payment.]" : "";
     const apiMessage = [turnMessage, instructions, attackOutcome, abilityOutcome].filter(Boolean).join("\n\n");
     if (!context.transactionAmount) {
-      const { attack, dodge, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue } = context;
+      const { attack, dodge, shield, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue } = context;
       setPendingTurn({
         messageIndex: msgs.length, requestText: apiMessage,
-        resolution: { attack, dodge, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue },
+        resolution: { attack, dodge, shield, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue },
       });
     }
     await submitChoice(apiMessage, msgs, newMsgs, context);

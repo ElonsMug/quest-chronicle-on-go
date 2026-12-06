@@ -143,9 +143,14 @@
     "hp": "HP"
   },
   "combat_log": {
+    "playerAttack": "{{weapon}} · {{dice}} против КД {{ac}}",
+    "playerDamage": "{{damage}} урона",
+    "playerShield": "Щит · +5 КД до следующего хода",
+    "playerDodge": "Уклонение · враги атакуют с помехой",
+    "playerSleep": "Усыпление · запас {{pool}} ОЗ",
     "disadvantage": " · Помеха: d20({{first}}) и d20({{second}})",
-    "enemyAttackHit": "{{name}} атакует — d20({{roll}})+{{atk}}={{total}} vs КД{{ac}} → ПОПАЛ → {{dmg}} урона",
-    "enemyAttackMiss": "{{name}} атакует — d20({{roll}})+{{atk}}={{total}} vs КД{{ac}} → МИМО",
+    "enemyAttackHit": "{{name}} атакует — d20({{roll}})+{{atk}}={{total}} против КД {{ac}} → ПОПАЛ → {{dmg}} урона",
+    "enemyAttackMiss": "{{name}} атакует — d20({{roll}})+{{atk}}={{total}} против КД {{ac}} → МИМО",
     "enemyAttackCrit": "{{name}} атакует — d20(20) КРИТ → {{dmg}} урона",
     "heroicSurge": "Героический порыв — дополнительное действие в этом раунде!",
     "heroicSurgeUsed": "Использован в этом бою",
@@ -236,6 +241,8 @@
     "filterConsumables": "Зелья",
     "filterQuest": "Квест",
     "usePotion": "Выпить",
+    "useScroll": "Применить",
+    "fireBoltScrollEffect": "Одно применение в бою · слот не расходуется",
     "categoryWeapon": "Оружие",
     "categoryArmor": "Броня",
     "categoryPotion": "Зелье",
@@ -418,6 +425,9 @@
       "magic": "✨ Магический ивент",
       "boss": "💀 Финальный босс"
     }
+  },
+  "arcIdentity": {
+    "antagonistTitles": ["архимаг", "барон", "баронесса", "генерал", "герцог", "герцогиня", "граф", "графиня", "иерофант", "капитан", "князь", "княгиня", "король", "королева", "леди", "лорд", "магистр", "мастер", "принц", "принцесса", "сэр"]
   },
   "dm": {
     "systemPrompt": {

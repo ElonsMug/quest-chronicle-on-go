@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { Character } from "@/game/types";
 import type { Arc } from "@/game/arcs";
-import { isPotion } from "@/game/inventory";
+import { isFireBoltScroll, isPotion } from "@/game/inventory";
 import { isScoutKit } from "@/game/vendor";
 
 export type TabKey = "story" | "character" | "inventory" | "journal";
@@ -42,6 +42,7 @@ export function BottomNav({
         return (
           <button
             key={it.key}
+            data-choice-sound
             onClick={() => onChange(it.key)}
             className="flex-1 flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95"
             style={{ color: isActive ? "#d97706" : "#57534e" }}
@@ -66,7 +67,7 @@ export function BottomNav({
 
 // ── Item categorization ────────────────────────────────────────────
 function categorize(item: string): InvFilter {
-  if (isPotion(item) || isScoutKit(item)) return "consumables";
+  if (isPotion(item) || isFireBoltScroll(item) || isScoutKit(item)) return "consumables";
   if (/sword|dagger|staff|bow|axe|blade|меч|кинжал|посох|лук|топор/i.test(item)) return "weapons";
   if (/armor|shield|helm|cloak|mail|robes|кольчуга|броня|щит|шлем|плащ|мантия|доспех/i.test(item)) return "armor";
   return "quest";
@@ -239,6 +240,7 @@ export function InventoryTab({
   gold,
   inCombat,
   canUsePotion,
+  canUseScroll,
   turnLocked,
   filter,
   onFilterChange,
@@ -251,6 +253,7 @@ export function InventoryTab({
   gold: number;
   inCombat: boolean;
   canUsePotion: boolean;
+  canUseScroll: boolean;
   turnLocked?: boolean;
   filter: InvFilter;
   onFilterChange: (f: InvFilter) => void;
@@ -318,8 +321,9 @@ export function InventoryTab({
         <div className="space-y-2">
           {items.map(({ it, idx, cat }) => {
             const cs = categoryStyle(cat, t);
-            const usable = isPotion(it);
-            const disabled = turnLocked || (inCombat && !canUsePotion);
+            const scroll = isFireBoltScroll(it);
+            const usable = scroll || isPotion(it);
+            const disabled = turnLocked || (scroll ? !canUseScroll : inCombat && !canUsePotion);
             return (
               <div
                 key={idx}
@@ -337,7 +341,7 @@ export function InventoryTab({
                     {it}
                   </div>
                   <div className="text-stone-500" style={{ fontSize: 11, fontFamily: "sans-serif" }}>
-                    {isScoutKit(it) ? t("vendor.kitEffect") : cs.label}
+                    {scroll ? t("inventory.fireBoltScrollEffect") : isScoutKit(it) ? t("vendor.kitEffect") : cs.label}
                   </div>
                 </div>
                 {usable && (
@@ -350,7 +354,7 @@ export function InventoryTab({
                       fontFamily: "serif",
                     }}
                   >
-                    {t("inventory.usePotion")}
+                    {t(scroll ? "inventory.useScroll" : "inventory.usePotion")}
                   </button>
                 )}
               </div>

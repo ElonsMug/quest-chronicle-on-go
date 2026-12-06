@@ -10,11 +10,14 @@
 // ─────────────────────────────────────────────────────────────────
 
 import type { Ally, Character, Enemy } from "./types";
-import type { Arc } from "./arcs";
+import { finalAntagonistId, type Arc } from "./arcs";
+import { finalBossStats } from "./enemyBalance";
 import type { HeroNarrativeIdentity } from "./heroIdentity";
 import i18n from "../i18n";
 import { describeCombatants } from "./combatReferences";
 import { scoutKitName, vendorPrice } from "./vendor";
+
+const bossStatFields = `HP:${finalBossStats.maxHp}, AC:${finalBossStats.ac}, ATK:+${finalBossStats.attackBonus}, DMG:${finalBossStats.damage}, WIS:+${finalBossStats.wisBonus}`;
 
 export function buildSystemPrompt(
   character: Character,
@@ -107,8 +110,8 @@ YOU MUST:
             case 1: return `PHASE 1 — Hook. Introduce the hero to the arc: hint at the main goal and villain, no combat. End with 3 choices.`;
             case 2: return `PHASE 2 — Investigation. Player gathers leads and meets supporting NPCs that point toward the mid-boss "${arc.midBossName}". Combat possible but not required.`;
             case 3: return `PHASE 3 — Optional encounter with "${arc.midBossName}". Reveal a motive, a way past, and an opportunity to speak. Arrival, loss of a check, and finding a secret passage are never sufficient reasons to start the fight. Use initiative only after an explicit choice to attack or a telegraphed threat with a clear motive which the player knowingly confronts. Only if the player has actually passed the mid-boss without a fight, including through a safe route discovered earlier, write [MIDBOSS_BYPASSED]. Never emit it on failed checks, blocked paths, or before the player has passed. Put the tag on its own line. No artifact or combat loot for bypass. Do not use the BOSS flag here.`;
-            case 4: return `PHASE 4 — Preparation. The mid-boss is dead. The player gathers strength and final clues about "${arc.antagonist}". Combat optional.`;
-            case 5: return `PHASE 5 — FINAL. When the player actually reaches the final antagonist, stage the final fight with "${arc.antagonist}". Declare them via [ENEMY: <Name>, HP:28, AC:15, DMG:d8+2, MOTIVE:boss, BOSS] (BOSS flag REQUIRED), then [INITIATIVE]. This is the climax.`;
+            case 4: return `PHASE 4 — Preparation. The player gathers strength and final clues about "${arc.antagonist}". Combat optional.`;
+            case 5: return `PHASE 5 — FINAL. When the player reaches the final antagonist, declare only that antagonist as [ENEMY: ${arc.finalAntagonistName || arc.antagonist.split(",")[0]}, ${bossStatFields}, MOTIVE:boss, NPC_ID:${finalAntagonistId}, BOSS] and use [INITIATIVE]. This is the climax.`;
           }
         })();
         const context = t("dm.systemPrompt.arcContext", {
@@ -125,6 +128,9 @@ YOU MUST:
 ${context}
 
 ${phaseDirective}
+${arc.midBossDefeated ? `The hero defeated "${arc.midBossName}".`
+  : arc.midBossBypassed ? `The hero bypassed "${arc.midBossName}" without defeating them. They survived, and the hero earned no loot from them. Honor the bypass and do not force a second encounter with them on this route.`
+    : ""}
 `;
       })()
     : "";
@@ -159,11 +165,11 @@ ENEMY ARCHETYPES — use solo encounter stats:
 | Zombie         | 10 |  9 | +2  | d4     |  -4 | UNDEAD          |
 | Veteran        | 12 | 13 | +3  | d4+1   |  +2 | MOTIVE:duty     |
 | Mid-boss       | 22 | 14 | +4  | d6+2   |  +2 | MIDBOSS         |
-| Final Boss     | 32 | 16 | +5  | d8+3   |  +3 | BOSS            |
+| Final Boss     | ${finalBossStats.maxHp} | ${finalBossStats.ac} | +${finalBossStats.attackBonus}  | ${finalBossStats.damage}   | +${finalBossStats.wisBonus} | BOSS |
 
 Declare all stats and the appropriate flags, for example:
   [ENEMY: Guard Name, HP:9, AC:13, ATK:+2, DMG:d4+1, WIS:+1, MOTIVE:duty]
-  [ENEMY: Boss Name, HP:32, AC:16, ATK:+5, DMG:d8+3, WIS:+3, BOSS]
+  [ENEMY: Boss Name, ${bossStatFields}, NPC_ID:${finalAntagonistId}, BOSS]
   [ENEMY: Mid-boss Name, HP:22, AC:14, ATK:+4, DMG:d6+2, WIS:+2, MIDBOSS]
 
 ENEMY ATTACKS — CRITICAL CHANGE:
@@ -392,7 +398,7 @@ After a main player action in combat (attack, defend, dodge, spell, free action)
   2. Write [ENEMY_ATTACK: reference] for each living enemy that attacks this round.
   3. DO NOT offer choices 1-2-3 — combat buttons handle player input.
 - If the player chose [Dodge], describe the attempt to evade and let the client resolve the enemy attack.
-- Exception: if the player cast [Shield cast] — they have +5 AC until next turn.
+- If the player cast [Shield cast], describe the ward. The engine applies +5 AC to the enemy counterattacks for that turn. Use normal attack tags and do not add a persistent Shield effect.
 
 HEROIC SURGE:
 When the system sends "[Heroic Surge activated]":
@@ -430,8 +436,8 @@ Examples of good names with proper leader/minion HP split:
    [ENEMY: Scarred Bandit, HP:12, AC:12, DMG:d4+1, MOTIVE:money]   ← leader
    [ENEMY: Skinny Lookout, HP:4, AC:10, DMG:d4]                    ← minion (no MOTIVE)
 Boss declaration (EPIC encounter only — chapter climax):
-   [ENEMY: Lich-Captain Vorr, HP:28, AC:15, DMG:d8+2, BOSS]        ← BOSS flag REQUIRED
-   [ENEMY: Iron Tyrant, HP:26, AC:16, DMG:d8+2, UNDEAD, BOSS]      ← flags can combine
+   [ENEMY: Lich-Captain Vorr, ${bossStatFields}, BOSS]        ← BOSS flag REQUIRED
+   [ENEMY: Iron Tyrant, ${bossStatFields}, UNDEAD, BOSS]      ← flags can combine
 Once enemies appear in the roster, use their combat references in mechanical tags.
 
 SOLO COMBAT RULES (CRITICAL — this game is for ONE player, not a party of 4):
