@@ -20,6 +20,9 @@ export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetr
   const { t } = useTranslation();
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="defeated-title"
       className="fixed inset-0 z-[60] flex items-center justify-center"
       style={{ background: "rgba(0,0,0,0.9)" }}
     >
@@ -34,9 +37,9 @@ export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetr
           ✕
         </button>
         <div className="text-6xl mb-4">💀</div>
-        <div className="text-2xl font-bold text-red-400 mb-2" style={{ fontFamily: "serif" }}>
+        <h2 id="defeated-title" className="text-2xl font-bold text-red-400 mb-2" style={{ fontFamily: "serif" }}>
           {t("defeated.title")}
-        </div>
+        </h2>
         <div className="text-stone-400 text-sm mb-6">{t("defeated.subtitle")}</div>
         <div className="space-y-3">
           {/* Primary path — let the DM continue the story. */}
@@ -70,7 +73,7 @@ export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetr
             className="w-full py-3 rounded-xl border border-stone-800 bg-stone-950 text-stone-500 text-sm"
             style={{ fontFamily: "serif" }}
           >
-            ← {t("defeated.returnToMenu")}
+            {t("heroSave.end")}
           </button>
         </div>
       </div>

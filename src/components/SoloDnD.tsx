@@ -41,6 +41,8 @@ import { isDrinkPotionAction, isPotion } from "@/game/inventory";
 import { downloadSessionReport } from "@/game/sessionReport";
 import { gameReducer } from "@/game/reducer";
 import { initialGameState } from "@/game/state";
+import { FinishActions } from "@/components/game/FinishActions";
+import type { FinishedHero } from "@/game/finishedHero";
 import { ArcCompletedScreen } from "@/components/game/ArcCompletedScreen";
 import { ArcProgressBar } from "@/components/game/ArcProgressBar";
 
@@ -70,7 +72,8 @@ import { CombatPanel } from "@/components/game/CombatPanel";
 // MAIN COMPONENT
 // ─────────────────────────────────────────────────────────────────
 export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOnly = false, fromHallRoom = false,
-  hallName, appearance, hallLobby = false, onEditAppearance, onSaveLocal }: {
+  hallName, appearance, hallLobby = false, onEditAppearance, onSaveLocal, showEndingOnRestore = false,
+  onSaveHero, sampleSaveHero = false }: {
   restoreSave?: (Pick<GameSave, "game_state"> & Partial<Pick<GameSave, "gender">>) | null;
   onSaveLocal?: (gameState: GameSave["game_state"]) => void;
   lighthouseOnly?: boolean;
@@ -80,10 +83,18 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   hallLobby?: boolean;
   appearance?: HeroAppearance | null;
   onEditAppearance?: () => void;
+  showEndingOnRestore?: boolean;
+  onSaveHero?: (hero: FinishedHero) => Promise<void>;
+  sampleSaveHero?: boolean;
 } = {}) {
   const { t, i18n: i18nInstance } = useTranslation();
   const language: "en" | "ru" = i18nInstance.language === "ru" ? "ru" : "en";
-  const { user, profile, resetOnboarding, isGuest } = useAuth();
+  const { user, profile, resetOnboarding, isGuest: authGuest } = useAuth();
+  const isGuest = authGuest || !!onSaveHero;
+  const [closedDefeat, setClosedDefeat] = useState<HallCompletion | null>(null);
+  const [confirmingDefeat, setConfirmingDefeat] = useState(false);
+  const [savingHero, setSavingHero] = useState(false);
+  const [saveHeroError, setSaveHeroError] = useState(false);
   const playerName = hallName ?? profile?.spirit_name;
   const [pendingGenderChar, setPendingGenderChar] = useState<Character | null>(null);
   const [chosenAddress, setChosenAddress] = useState<HeroAddress | null>(() =>
@@ -266,6 +277,8 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     restoreDoneRef.current = true;
     setChosenAddress(readHeroAddress(gs.heroAddress) ?? readHeroAddress(restoreSave.gender));
     setLastCompletion(readHallCompletion(gs.hallCompletion));
+    const defeat = readHallCompletion(gs.hallDefeat);
+    setClosedDefeat(defeat?.kind === "defeat" ? defeat : null);
     setRestedArcId(typeof gs.hallRestedArcId === "string" ? gs.hallRestedArcId : null);
     const savedArc = (gs.arc as Arc | undefined) ?? null;
     const savedLoot = readCombatLoot(gs.combatLoot, savedArc);
@@ -275,7 +288,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     dispatch({ type: "START_GAME", character: ch, startInventory: savedInventory, arc: savedArc, restoredFinds });
     if (typeof gs.hp === "number") {
       dispatch({ type: "SET_HP", hp: gs.hp });
-      if (gs.hp <= 0) setDefeatPending(true);
+      if (gs.hp <= 0 && (!defeat || defeat.arcId !== savedArc?.id)) setDefeatPending(true);
     }
     if (Array.isArray(gs.inventory)) dispatch({ type: "SET_INVENTORY", inventory: gs.inventory as string[] });
     if (Array.isArray(gs.effects)) dispatch({ type: "SET_EFFECTS", effects: gs.effects as string[] });
@@ -300,43 +313,40 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
       loot: savedLoot,
       artifactBonus: savedLoot.midBossClaimed && typeof gs.artifactBonus === "number" && gs.artifactBonus > 0 ? midBossArtifactBonus : 0,
     });
-    if (!hallLobby) setScreen("game");
-  }, [restoreSave, characters, hallLobby]);
+    if (!hallLobby || showEndingOnRestore) setScreen("game");
+  }, [restoreSave, characters, hallLobby, showEndingOnRestore]);
 
   const completion = useMemo(() => hallCompletion(arc) ?? lastCompletion, [arc, lastCompletion]);
+  const endedInDefeat = !!closedDefeat && closedDefeat.arcId === arc?.id;
+  const activeAdventure = !!character && !arc?.completed && !endedInDefeat;
+  const gameState = useMemo(() => ({
+    ...game,
+    combatCheckpoint: game.inCombat ? combatCheckpointRef.current : null,
+    pendingInitiative, pendingRoll, pendingTurn,
+    ...(hallLobby ? {
+      heroAddress: address, heroAppearance: appearance, heroName: playerName,
+      hallCompletion: completion, hallRestedArcId: restedArcId, hallDefeat: closedDefeat,
+      heroImportId: restoreSave?.game_state.heroImportId,
+    } : {}),
+  }), [game, pendingInitiative, pendingRoll, pendingTurn, hallLobby, address, appearance, playerName,
+    completion, restedArcId, closedDefeat, restoreSave]);
 
-  // ── Auto-save (debounced) on any state change while a session is active.
+  // ── Auto-save (debounced) for an existing account or an explicit dev fixture.
   useEffect(() => {
-    if ((!user && !onSaveLocal) || !character || preparingArc || (!hallLobby && screen !== "game")) return;
-    const gameState = {
-      character, hp, inventory, adventureFinds, effects, enemies, allies, inCombat,
-      spellSlots, messages, arc, gold, surpriseAdvantage,
-      heroicSurgeUsed, artifactBonus, combatLoot, berserkChargesLeft,
-      berserkUsedThisCombat, didDodgeLastTurn, defensiveStance,
-      combatCheckpoint: inCombat ? combatCheckpointRef.current : null,
-      pendingInitiative, pendingRoll, pendingTurn,
-      ...(hallLobby ? { heroAddress: address, heroAppearance: appearance, hallCompletion: completion, hallRestedArcId: restedArcId } : {}),
-    };
+    if (((!user || isGuest) && !onSaveLocal) || !character || preparingArc || (!hallLobby && screen !== "game")) return;
     if (onSaveLocal) onSaveLocal(gameState);
-    if (!user) return;
+    if (!user || isGuest) return;
     const timer = setTimeout(() => {
-      void supabase.from("game_saves").upsert(
-        {
-          user_id: user.id,
-          class_id: character.id,
-          gender: address ?? null,
-          game_state: gameState as never,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
+      void supabase.from("game_saves").upsert({
+        user_id: user.id,
+        class_id: character.id,
+        gender: address ?? null,
+        game_state: gameState as never,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
     }, 800);
     return () => clearTimeout(timer);
-  }, [user, character, hp, inventory, effects, enemies, allies, inCombat,
-      spellSlots, messages, arc, gold, surpriseAdvantage, heroicSurgeUsed, adventureFinds,
-      artifactBonus, combatLoot, berserkChargesLeft, berserkUsedThisCombat,
-      didDodgeLastTurn, defensiveStance, address, appearance, completion, restedArcId, hallLobby,
-      preparingArc, screen, pendingInitiative, pendingRoll, pendingTurn, onSaveLocal]);
+  }, [user, isGuest, character, address, gameState, hallLobby, preparingArc, screen, onSaveLocal]);
 
   useEffect(() => {
     const panel = actionPanelRef.current;
@@ -517,6 +527,52 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
     setScreen("hall");
   }
 
+  function requestEndAdventure() {
+    if (turnRequestInFlight.current || preparingArc) return;
+    if (!hallLobby || !arc) {
+      setShowDefeated(false);
+      setDefeatPending(false);
+      setDefeatDismissed(false);
+      returnToHall();
+      return;
+    }
+    setConfirmingDefeat(true);
+  }
+
+  function confirmDefeat() {
+    if (!arc) return;
+    setClosedDefeat({ arcId: arc.id, templateId: arc.templateId, kind: "defeat", epilogue: arc.goal });
+    setConfirmingDefeat(false);
+    setDefeatPending(false);
+    setShowDefeated(false);
+    setDefeatDismissed(true);
+    setPendingInitiative(false);
+    setPendingRoll(null);
+    setPendingTurn(null);
+    setInCombat(false);
+    combatCheckpointRef.current = null;
+  }
+
+  async function saveHero() {
+    if (!onSaveHero || !arc || !character || !playerName || savingHero) return;
+    setSavingHero(true);
+    setSaveHeroError(false);
+    try {
+      await onSaveHero({
+        id: arc.id, name: playerName, classId: character.id, address: address ?? null, gameState,
+      });
+    } catch {
+      setSaveHeroError(true);
+    } finally {
+      setSavingHero(false);
+    }
+  }
+
+  function leaveEnding() {
+    setArcCompletedDismissed(true);
+    returnToHall();
+  }
+
   function openClassSelection() {
     setSelectedChar(null);
     setScreen("select");
@@ -525,15 +581,17 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
 
   if (hallLobby && screen === "hall") {
     return <HallLobby name={playerName ?? ""} appearance={appearance}
-      active={character && !arc?.completed ? { arc, className: character.name } : null}
-      completion={completion} rested={!!completion && restedArcId === completion.arcId} inRoom={inHallRoom}
+      active={character && activeAdventure ? { arc, className: character.name } : null}
+      completion={endedInDefeat ? closedDefeat : completion} earnedTitle={completion}
+      rested={restedArcId === (endedInDefeat ? closedDefeat?.arcId : completion?.arcId)} inRoom={inHallRoom}
       onClasses={openClassSelection} onResume={() => {
         window.scrollTo({ top: 0, behavior: "instant" });
         setScreen("game");
       }}
       onRest={() => {
-        if (!completion) return;
-        setRestedArcId(completion.arcId);
+        const previous = endedInDefeat ? closedDefeat : completion;
+        if (!previous) return;
+        setRestedArcId(previous.arcId);
         setInHallRoom(true);
       }}
       onLeaveRoom={() => setInHallRoom(false)} onEditAppearance={onEditAppearance} />;
@@ -605,7 +663,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           <div role="dialog" aria-modal="true" aria-labelledby="hero-address-heading"
             className="fixed inset-0 z-[80] flex items-center justify-center px-4" style={{ background: "rgba(0,0,0,0.85)" }}>
             <div className="max-w-sm w-full bg-stone-900 border border-amber-900/50 rounded-2xl p-6 space-y-3" style={{ fontFamily: "serif" }}>
-              {hallLobby && character && !arc?.completed &&
+              {hallLobby && activeAdventure &&
                 <p className="text-sm leading-relaxed text-amber-200">{t(isGuest ? "onboarding.lobby.guestReplaceActive" : "onboarding.lobby.replaceActive")}</p>}
               <p id="hero-address-heading" className="text-amber-100/90 text-base leading-relaxed">{t("onboarding.gender_prompt")}</p>
               {([
@@ -633,13 +691,14 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                     restoreDoneRef.current = true;
                     setChosenAddress(draftAddress);
                     setLastCompletion(completion);
+                    setSaveHeroError(false);
                     window.scrollTo({ top: 0, behavior: "instant" });
                     void startGame(ch, heroIdentity && { ...heroIdentity, address: draftAddress });
                   }
                 }}
                 className="w-full py-3 rounded-xl bg-amber-700 text-stone-950 font-bold disabled:opacity-50"
               >
-                {t(hallLobby && character && !arc?.completed
+                {t(hallLobby && activeAdventure
                   ? (isGuest ? "onboarding.lobby.confirmGuestReplace" : "onboarding.lobby.confirmReplace")
                   : "onboarding.gender_confirm")}
               </button>
@@ -766,15 +825,43 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
         />
       )}
       {showDev && <DevPanel scenes={devScenes} onJump={jumpToScene} onClose={() => setShowDev(false)} onResetOnboarding={user ? () => void resetOnboarding() : undefined} />}
-      {showDefeated && hp <= 0 && (
+      {showDefeated && hp <= 0 && !confirmingDefeat && !endedInDefeat && (
         <DefeatedScreen
           hasPotion={inventory.some(isPotion)}
           onContinueStory={() => void handleContinueStory()}
           onUsePotion={handleDefeatedUsePotion}
           onRetry={canRetryCombat ? retryCombat : undefined}
-          onMenu={() => { setShowDefeated(false); setDefeatPending(false); setDefeatDismissed(false); returnToHall(); }}
+          onMenu={requestEndAdventure}
           onClose={() => { setShowDefeated(false); setDefeatDismissed(true); }}
         />
+      )}
+      {(confirmingDefeat || endedInDefeat) && (
+        <div role="dialog" aria-modal="true" aria-labelledby="defeat-ending-title"
+          className="fixed inset-0 z-[65] grid place-items-center overflow-y-auto bg-stone-950/95 p-5">
+          <div className="w-full max-w-sm space-y-4 rounded-2xl border border-stone-700 bg-stone-900 p-5">
+            <h2 id="defeat-ending-title" className="text-xl font-bold text-amber-100">
+              {t(endedInDefeat ? "heroSave.defeatRecorded" : "heroSave.confirmTitle")}
+            </h2>
+            {endedInDefeat ? (
+              <FinishActions onSave={onSaveHero && saveHero} onHall={leaveEnding} busy={savingHero}
+                error={saveHeroError ? t("heroSave.error") : null} sample={sampleSaveHero} />
+            ) : (
+              <>
+                <p className="text-sm text-stone-300">{t("heroSave.confirmBody")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={confirmDefeat}
+                    className="rounded-xl bg-amber-600 px-4 py-2 font-bold text-stone-950 hover:bg-amber-500">
+                    {t("heroSave.end")}
+                  </button>
+                  <button type="button" autoFocus onClick={() => setConfirmingDefeat(false)}
+                    className="rounded-xl border border-stone-700 px-4 py-2 text-amber-100 hover:border-amber-600">
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
       {arc?.completed && !arcCompletedDismissed && !preparingArc && (
         <ArcCompletedScreen
@@ -782,7 +869,9 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           title={hallLobby && completion ? t(hallTitleKeys(completion)) : undefined}
           finds={adventureFinds}
           onSaveSession={isGuest && hallLobby ? undefined : exportSession}
-          onMenu={() => { setArcCompletedDismissed(true); returnToHall(); }}
+          onMenu={leaveEnding}
+          actions={hallLobby ? <FinishActions onSave={onSaveHero && saveHero} onHall={leaveEnding} busy={savingHero}
+            error={saveHeroError ? t("heroSave.error") : null} sample={sampleSaveHero} /> : undefined}
         />
       )}
       {preparingArc && (
@@ -830,10 +919,12 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
         </div>
       )}
 
+      <div className="contents" inert={showDefeated || confirmingDefeat || endedInDefeat
+        || (!!arc?.completed && !arcCompletedDismissed) || preparingArc || !!pendingLanguageSwitch}>
       <div className="sticky top-0 z-20 border-b border-stone-800/60 backdrop-blur" style={{ background: "rgba(12,10,9,0.93)" }}>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-1 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4">
           <div className="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:row-span-2">
-            <button onClick={returnToHall} disabled={loading || preparingArc} className="text-stone-400 text-sm hover:text-stone-300 transition-colors whitespace-nowrap disabled:opacity-50">← {t(hallLobby ? "onboarding.lobby.back" : "common.menu")}</button>
+            <button onClick={hp <= 0 && defeatPending ? requestEndAdventure : returnToHall} disabled={loading || preparingArc} className="text-stone-400 text-sm hover:text-stone-300 transition-colors whitespace-nowrap disabled:opacity-50">{hp <= 0 && defeatPending ? t("heroSave.end") : `← ${t(hallLobby ? "onboarding.lobby.back" : "common.menu")}`}</button>
             <LanguageSwitcher disabled={loading || preparingArc || !!pendingTurn} onBeforeChange={handleLanguageBeforeChange} />
           </div>
           {(!isGuest || !hallLobby) && <button
@@ -1054,10 +1145,10 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                   ⚔️ {t("defeated.retry")}
                 </button>
               )}
-              <button onClick={() => { setDefeatPending(false); setDefeatDismissed(false); returnToHall(); }}
+              <button onClick={requestEndAdventure}
                 className="w-full py-3 rounded-xl border border-stone-800 bg-stone-950 text-stone-500 text-sm"
                 style={{ fontFamily: "serif" }}>
-                ← {t("defeated.returnToMenu")}
+                {t("heroSave.end")}
               </button>
             </>
           )}
@@ -1292,6 +1383,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
       </>)}
 
       <BottomNav active={activeTab} onChange={setActiveTab} t={t} />
+      </div>
     </div>
   );
 }

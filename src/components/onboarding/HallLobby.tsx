@@ -13,6 +13,7 @@ type Props = {
   active: { arc: Arc | null; className: string } | null;
   completion: HallCompletion | null;
   rested: boolean;
+  earnedTitle: HallCompletion | null;
   inRoom: boolean;
   onClasses: () => void;
   onResume: () => void;
@@ -27,7 +28,7 @@ const secondary = `${hallChoiceSurfaceClass} ${surface} min-h-10 px-4 py-2 text-
 const primary = "min-h-10 rounded-xl bg-[linear-gradient(135deg,#d97706_0%,#92400e_100%)] px-4 py-2 text-sm font-bold text-stone-950 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 pointer-coarse:min-h-11";
 
 export function HallLobby({
-  name, appearance, active, completion, rested, inRoom, onClasses, onResume, onRest, onLeaveRoom, onEditAppearance,
+  name, appearance, active, completion, earnedTitle, rested, inRoom, onClasses, onResume, onRest, onLeaveRoom, onEditAppearance,
 }: Props) {
   const { t } = useTranslation();
   const screen = useRef<HTMLElement>(null);
@@ -36,7 +37,7 @@ export function HallLobby({
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [inRoom]);
 
-  const title = completion ? t(hallTitleKeys(completion)) : null;
+  const title = earnedTitle ? t(hallTitleKeys(earnedTitle)) : null;
 
   function action(label: string, onClick: () => void, prominent = false): ReactNode {
     return <button type="button" onClick={onClick} className={prominent ? primary : secondary}>{t(label)}</button>;
@@ -100,6 +101,7 @@ export function HallLobby({
             </section>
             {completion.epilogue && <details className={panel}>
               <summary className="cursor-pointer font-semibold">{t("onboarding.lobby.lastJourney")}</summary>
+              {completion.kind === "defeat" && <p className="mt-3 text-sm text-stone-300">{t("heroSave.defeatRecorded")}</p>}
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-stone-300">{completion.epilogue}</p>
             </details>}
           </>

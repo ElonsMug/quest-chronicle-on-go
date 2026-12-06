@@ -36,7 +36,7 @@ function Index() {
   }
 
   return (
-    <AuthProvider guest>
+    <AuthProvider>
       <OnboardingShell />
     </AuthProvider>
   );

@@ -87,8 +87,10 @@ export function AuthProvider({ children, guest = false }: {
       if (data.session?.user) {
         await Promise.all([loadProfile(data.session.user.id), loadSave(data.session.user.id)]);
       }
-      setLoading(false);
-    });
+    }).catch(() => {
+      setUser(null);
+      setSession(null);
+    }).finally(() => setLoading(false));
 
     return () => sub.subscription.unsubscribe();
   }, [guest, loadProfile, loadSave]);
@@ -124,7 +126,7 @@ export function AuthProvider({ children, guest = false }: {
   return (
     <Ctx.Provider
       value={{
-        loading, user, session, profile, save, isGuest: guest,
+        loading, user, session, profile, save, isGuest: guest || !user || user.is_anonymous === true,
         refreshProfile, refreshSave, signInGoogle, signOut, resetOnboarding,
       }}
     >
