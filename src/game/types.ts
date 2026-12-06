@@ -76,6 +76,7 @@ export type Enemy = {
   wisBonus: number;
   isUndead?: boolean;
   isMidBoss?: boolean;
+  npcId?: string;
   // EPIC chapter boss. Bosses are exempt from the anti-oneshot cap so their
   // signature attacks can land for full damage and feel genuinely dangerous.
   isBoss?: boolean;

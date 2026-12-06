@@ -143,6 +143,11 @@
     "hp": "HP"
   },
   "combat_log": {
+    "playerAttack": "{{weapon}} · {{dice}} vs AC {{ac}}",
+    "playerDamage": "{{damage}} damage",
+    "playerShield": "Shield · +5 AC until your next turn",
+    "playerDodge": "Dodge · enemy attacks have disadvantage",
+    "playerSleep": "Sleep · {{pool}} HP pool",
     "disadvantage": " · Disadvantage: d20({{first}}) and d20({{second}})",
     "enemyAttackHit": "{{name}} attacks — d20({{roll}})+{{atk}}={{total}} vs AC{{ac}} → HIT → {{dmg}} damage",
     "enemyAttackMiss": "{{name}} attacks — d20({{roll}})+{{atk}}={{total}} vs AC{{ac}} → MISS",
@@ -236,6 +241,8 @@
     "filterConsumables": "Potions",
     "filterQuest": "Quest",
     "usePotion": "Drink",
+    "useScroll": "Cast",
+    "fireBoltScrollEffect": "One combat cast · no spell slot required",
     "categoryWeapon": "Weapon",
     "categoryArmor": "Armor",
     "categoryPotion": "Potion",
@@ -418,6 +425,9 @@
       "magic": "✨ Magic Event",
       "boss": "💀 Final Boss"
     }
+  },
+  "arcIdentity": {
+    "antagonistTitles": ["archduke", "archmage", "baron", "baroness", "captain", "count", "countess", "duchess", "duke", "general", "hierophant", "king", "lady", "lord", "magister", "master", "prince", "princess", "queen", "sir"]
   },
   "dm": {
     "systemPrompt": {

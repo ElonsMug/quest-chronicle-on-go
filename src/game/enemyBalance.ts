@@ -1,6 +1,12 @@
 import { rollDice } from "./dice.ts";
 import type { Enemy } from "./types";
 
+export const finalBossStats = { maxHp: 28, ac: 15, attackBonus: 3, damage: "d8+2", wisBonus: 0 } as const;
+
+export function counterattackArmorClass(baseAc: number, berserk: boolean, shield: boolean) {
+  return baseAc - (berserk ? 2 : 0) + (shield ? 5 : 0);
+}
+
 function damageDice(damage: string) {
   const match = damage.match(/^(\d*)d(\d+)([+-]\d+)?$/i);
   return match ? { count: Number(match[1] || 1), sides: Number(match[2]), modifier: Number(match[3] || 0) }

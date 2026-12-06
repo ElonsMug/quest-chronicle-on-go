@@ -18,7 +18,7 @@ import type { HeroNarrativeIdentity } from "@/game/heroIdentity";
 export type PendingAction =
   | { type: "attack" }
   | { type: "sneak" }
-  | { type: "spell"; spell: Spell }
+  | { type: "spell"; spell: Spell; scrollIndex?: number }
   | null;
 
 export type GameDeps = {

@@ -121,6 +121,7 @@ export function parseDMResponse(text: string) {
     };
     const hp = number("HP", 0);
     if (!name || hp <= 0) continue;
+    const npcId = stats.get("NPC_ID");
     newEnemies.push({
       name, hp, maxHp: hp,
       ac: number("AC", 12),
@@ -130,6 +131,7 @@ export function parseDMResponse(text: string) {
       isUndead: flags.has("UNDEAD"),
       isBoss: flags.has("BOSS"),
       isMidBoss: flags.has("MIDBOSS"),
+      ...(npcId ? { npcId } : {}),
     });
   }
 

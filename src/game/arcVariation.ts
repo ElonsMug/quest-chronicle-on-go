@@ -33,7 +33,7 @@ export async function varyArcWithLLM(
   const system = [
     "Prepare a fresh version of an adventure for a solo D&D hero. Keep the same structure, with new names, setting, and details.",
     language === "ru" ? "Write all values in Russian Cyrillic." : "Write all values in English.",
-    "Return JSON only with goal, antagonist, setting, midBossName, successEpilogue and finalePlan.",
+    "Return JSON only with goal, antagonist, finalAntagonistName, setting, midBossName, successEpilogue and finalePlan. finalAntagonistName is the exact name used when declaring this enemy, with no description.",
     'finalePlan uses {"objective":null or {"action":"player action","result":"result of the action"},"recognition":null or {"recipient":"an interested NPC or group","response":"their personal thanks after the hero reports back"},"artifact":{"name":"unique short name suited to this adventure","perk":"resolve|insight|guard|fortune"}}.',
     "If the objective needs a deliberate act after the opponent is subdued, describe that act. For an altar include its actual destruction as the player action. If neutralizing the boss fulfills the whole goal, use null. Choose an optional beneficiary with a clear reason to thank the hero; establish them during this adventure.",
     "Use only one of resolve, insight, guard, fortune for the artifact perk. Never promise a sum of gold or invent the effect of the artifact in any prose.",
@@ -63,6 +63,7 @@ export async function varyArcWithLLM(
       ...fallback,
       goal: parsed.goal ?? fallback.goal,
       antagonist: parsed.antagonist ?? fallback.antagonist,
+      finalAntagonistName: parsed.finalAntagonistName,
       setting: parsed.setting ?? fallback.setting,
       midBossName: parsed.midBossName ?? fallback.midBossName,
       successEpilogue: parsed.goal ? parsed.successEpilogue : undefined,

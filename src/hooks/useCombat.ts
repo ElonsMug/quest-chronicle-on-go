@@ -10,11 +10,12 @@ import { rollDice, parseDiceSides, PROFICIENCY_BONUS } from "@/game/dice";
 import type { Enemy, Spell, Stat } from "@/game/types";
 import type { GameDeps } from "./useGameDeps";
 import { parseDMResponse } from "@/game/parser";
+import { isFireBoltScroll } from "@/game/inventory";
 
 export function useCombat(deps: GameDeps) {
   const {
     t, stateRef, dispatch,
-    setHp, setEffects, setMessages,
+    setHp, setInventory, setEffects, setMessages,
     setDidDodgeLastTurn, setDefensiveStance, setSelectingTarget,
     setPendingAction, setShowSpellMini, setShowSpells,
     setSpellSlots,
@@ -155,34 +156,40 @@ export function useCombat(deps: GameDeps) {
     await deps.handleChoiceRef.current(i18n.t("system.letThemGo", { name }), { disengagement: "retreat" });
   }
 
-  async function handleSpell(s: Spell, targetRef?: string) {
+  async function handleSpell(s: Spell, targetRef?: string, scrollIndex?: number) {
     if (turnLocked()) return;
-    const slots = stateRef.current.spellSlots;
-    if (!slots || slots.current <= 0) return;
-    const { character: ch, enemies: en } = stateRef.current;
+    const { character: ch, enemies: en, inventory, spellSlots } = stateRef.current;
     if (!ch) return;
+    const scroll = scrollIndex === undefined ? undefined : inventory[scrollIndex];
+    if (scrollIndex !== undefined && (!scroll || !isFireBoltScroll(scroll) || s.id !== "fireBolt")) return;
+    if (scrollIndex === undefined && (!spellSlots || spellSlots.current < s.cost)) return;
+    const targetIndex = s.type === "attack"
+      ? (targetRef ? findCombatantIndex(en, "enemy", targetRef) : en.findIndex(enemy => enemy.hp > 0))
+      : -1;
+    if (s.type === "attack" && (!en[targetIndex] || en[targetIndex].hp <= 0)) return;
     setShowSpells(false);
     setShowSpellMini(false);
     setSelectingTarget(false);
     setPendingAction(null);
-    setSpellSlots({ current: slots.current - 1, max: slots.max });
+    if (scrollIndex !== undefined) {
+      setInventory(items => items.filter((_, index) => index !== scrollIndex));
+    } else if (spellSlots) {
+      setSpellSlots({ ...spellSlots, current: spellSlots.current - s.cost });
+    }
     setDidDodgeLastTurn(false);
 
     if (s.type === "attack") {
       const statKey: Stat = s.stat ?? "int";
       const mod = ch.stats[statKey] || 0;
-      const targetIndex = targetRef
-        ? findCombatantIndex(en, "enemy", targetRef)
-        : en.findIndex(enemy => enemy.hp > 0);
       await executeAttackRoll({
-        weapon: s.name, dice: s.dice ?? "d10", mod,
-        ac: en[targetIndex]?.ac ?? 12,
-        targetRef: targetIndex === -1 ? undefined : combatReference("enemy", targetIndex),
+        weapon: scroll ?? s.name, dice: s.dice ?? "d10", mod,
+        ac: en[targetIndex].ac,
+        targetRef: combatReference("enemy", targetIndex),
       });
       return;
     }
     if (s.type === "defense") {
-      await deps.handleChoiceRef.current(i18n.t("system.shieldCast"));
+      await deps.handleChoiceRef.current(i18n.t("system.shieldCast"), { shield: true });
       return;
     }
     if (s.type === "control" && s.id === "sleep") {

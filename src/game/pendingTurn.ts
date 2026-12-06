@@ -5,6 +5,7 @@ import type { ChatMessage, Enemy, SocialFailure } from "./types";
 export type TurnResolution = {
   attack?: PlayerCombatAttack;
   dodge?: true;
+  shield?: true;
   disengagement?: "surrender" | "retreat";
   extraAttack?: true;
   berserkAttack?: true;
@@ -32,7 +33,7 @@ export function readPendingTurn(value: unknown, messages: ChatMessage[], enemies
     || !turnMessages(messages, saved.messageIndex) || typeof saved.requestText !== "string" || !saved.requestText.trim()) return null;
   const resolution = saved.resolution ?? (saved.attack ? { attack: saved.attack } : null);
   if (!resolution || typeof resolution !== "object" || Array.isArray(resolution)) return null;
-  const { attack, dodge, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue } = resolution;
+  const { attack, dodge, shield, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue } = resolution;
   if (attack !== undefined && (typeof attack?.target !== "string"
     || findCombatantIndex(enemies, "enemy", attack.target) < 0
     || !Number.isSafeInteger(attack.damage) || attack.damage < 0)) return null;
@@ -40,6 +41,6 @@ export function readPendingTurn(value: unknown, messages: ChatMessage[], enemies
   return {
     messageIndex: saved.messageIndex,
     requestText: saved.requestText,
-    resolution: { attack, dodge, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue },
+    resolution: { attack, dodge, shield: shield === true ? true : undefined, disengagement, extraAttack, berserkAttack, midBossBypass, noCheck, checkResult, consumeScoutKit, socialFailure, followClue },
   };
 }

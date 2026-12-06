@@ -10,9 +10,13 @@
 // ─────────────────────────────────────────────────────────────────
 
 import { finalePlanSchema, type FinalePlan, type FinaleProgress } from "./arcFinale.ts";
+import { finalBossStats } from "./enemyBalance.ts";
 import type { CharacterId, Enemy, Parsed } from "./types";
+import en from "../locales/en.json";
+import ru from "../locales/ru.json";
 
 export type ArcPhase = 1 | 2 | 3 | 4 | 5;
+export const finalAntagonistId = "final-antagonist";
 
 export type ArcEnding = {
   kind: "victory" | "surrender";
@@ -28,6 +32,7 @@ export type Arc = {
   // Narrative content (shown to DM in every prompt)
   goal: string;
   antagonist: string;
+  finalAntagonistName?: string;
   setting: string;
   midBossName: string;
   successEpilogue?: string;
@@ -303,6 +308,7 @@ export function createArcFromTemplate(template: ArcTemplate, language: "en" | "r
 export function parseArcVariation(raw: string, language: "en" | "ru"): Partial<{
   goal: string;
   antagonist: string;
+  finalAntagonistName: string;
   setting: string;
   midBossName: string;
   successEpilogue: string;
@@ -323,6 +329,7 @@ export function parseArcVariation(raw: string, language: "en" | "ru"): Partial<{
       return matches ? value.trim() : undefined;
     };
     const successEpilogue = pick("successEpilogue")?.slice(0, 800);
+    const finalAntagonistName = pick("finalAntagonistName")?.slice(0, 100);
     const candidate = finalePlanSchema.safeParse(obj.finalePlan);
     const plan = candidate.success ? candidate.data : undefined;
     const localized = plan && [plan.objective?.action, plan.objective?.result, plan.recognition?.recipient,
@@ -331,6 +338,7 @@ export function parseArcVariation(raw: string, language: "en" | "ru"): Partial<{
     return {
       goal: pick("goal"),
       antagonist: pick("antagonist"),
+      ...(finalAntagonistName ? { finalAntagonistName } : {}),
       setting: pick("setting"),
       midBossName: pick("midBossName"),
       ...(successEpilogue ? { successEpilogue } : {}),
@@ -361,6 +369,32 @@ export function parseArcVariation(raw: string, language: "en" | "ru"): Partial<{
 //   • Phase 4 → 5 once phaseSceneCount >= target AND not in combat.
 //   • Phase 5 → completed after a resolved final encounter.
 // ─────────────────────────────────────────────────────────────────
+const antagonistTitles = new Set([...en.arcIdentity.antagonistTitles, ...ru.arcIdentity.antagonistTitles]);
+
+function antagonistNameKey(name: string): string {
+  const words = name.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const firstWord = words[0];
+  return (firstWord && words.length > 1 && antagonistTitles.has(firstWord) ? words.slice(1) : words).join(" ");
+}
+
+export function classifyArcEnemy(enemy: Enemy, arc: Arc | null, restored = false): Enemy {
+  if (!arc) return enemy;
+  const name = antagonistNameKey(enemy.name);
+  const plannedName = arc.finalAntagonistName || arc.antagonist.split(",")[0];
+  // Model-supplied tags cannot assign the role. Match the planned name, allowing a known title.
+  const isBoss = !!name && name === antagonistNameKey(plannedName);
+  return {
+    ...enemy,
+    ...(isBoss ? {
+      ...finalBossStats,
+      hp: restored ? Math.min(enemy.hp, finalBossStats.maxHp) : finalBossStats.maxHp,
+    } : {}),
+    npcId: isBoss ? finalAntagonistId : enemy.npcId === finalAntagonistId ? undefined : enemy.npcId,
+    isBoss,
+    isMidBoss: !isBoss && enemy.isMidBoss && arc.phase === 3,
+  };
+}
+
 export function finalEncounterOutcome(
   arc: Arc | null, before: readonly Enemy[], after: readonly Enemy[], playerHp: number,
   encounterActive: boolean, combatEnd: Parsed["combatEndType"], acceptedSurrender: boolean,

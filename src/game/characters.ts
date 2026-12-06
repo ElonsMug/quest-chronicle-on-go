@@ -2,7 +2,19 @@
 // CHARACTER FACTORY
 // ─────────────────────────────────────────────────────────────────
 
-import type { Character } from "./types";
+import type { Character, Spell } from "./types";
+
+export function fireBoltSpell(t: (key: string) => string): Spell {
+  return {
+    id: "fireBolt",
+    name: t("characters.mage.spells.fireBolt.name"),
+    cost: 1,
+    dice: "d10",
+    stat: "int",
+    type: "attack",
+    description: t("characters.mage.spells.fireBolt.description"),
+  };
+}
 
 export function buildCharacters(t: (k: string) => string): Character[] {
   return [
@@ -79,15 +91,7 @@ export function buildCharacters(t: (k: string) => string): Character[] {
       armorName: t("characters.mage.armor"),
       startGold: 8,
       spells: [
-        {
-          id: "fireBolt",
-          name: t("characters.mage.spells.fireBolt.name"),
-          cost: 1,
-          dice: "d10",
-          stat: "int",
-          type: "attack",
-          description: t("characters.mage.spells.fireBolt.description"),
-        },
+        fireBoltSpell(t),
         {
           id: "shield",
           name: t("characters.mage.spells.shield.name"),
