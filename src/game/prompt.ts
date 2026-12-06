@@ -11,7 +11,7 @@
 
 import type { Ally, Character, Enemy } from "./types";
 import type { Arc } from "./arcs";
-import { PHASE_LABELS } from "./arcs";
+import i18n from "../i18n";
 import { describeCombatants } from "./combatReferences";
 import { scoutKitName, vendorPrice } from "./vendor";
 
@@ -28,12 +28,13 @@ export function buildSystemPrompt(
   artifactBonus: number = 0,
   combatants?: { enemies: readonly Enemy[]; allies: readonly Ally[] },
 ): string {
+  const t = i18n.getFixedT(language);
   const roster = combatants ? [
     ...describeCombatants(combatants.enemies, "enemy"),
     ...describeCombatants(combatants.allies, "ally"),
   ].join("\n") : "";
-  const inv = inventory.length ? inventory.join(", ") : language === "ru" ? "пусто" : "empty";
-  const eff = effects.length ? effects.join(", ") : language === "ru" ? "нет" : "none";
+  const inv = inventory.length ? inventory.join(", ") : t("dm.systemPrompt.emptyInventory");
+  const eff = effects.length ? effects.join(", ") : t("dm.systemPrompt.noEffects");
   const s = (n: number) => (n >= 0 ? "+" : "") + n;
   const spellsBlock = character.id === "mage" && spellSlots
     ? `Spell slots: ${spellSlots.current}/${spellSlots.max}\n`
@@ -76,17 +77,8 @@ YOU MUST:
   // prompt to fight LLM drift over a long instruction block. The "non-tag"
   // rule is critical: the LLM must understand that English may appear ONLY
   // inside [SQUARE_BRACKET_TAGS] and nowhere else.
-  const langInstruction = language === "ru"
-    ? `ЯЗЫК НАРРАТИВА: ВЕСЬ нарратив, описания, реплики персонажей, имена врагов, имена NPC, названия мест, улиц, зданий, предметов и пронумерованные варианты выбора пишутся СТРОГО на русском языке кириллицей.
-ЗАПРЕЩЕНО оставлять английские слова в нарративе. Если в системных инструкциях ниже встречается английское название (например "Grey Shore", "Scarred Bandit", "Karg") — это ШАБЛОН, ты обязан перевести его на русский в своём ответе ("Серый Берег", "Бандит со шрамом", "Карг").
-Латиница допустима ТОЛЬКО внутри [квадратных тегов] — это технический контракт с парсером.`
-    : `NARRATIVE LANGUAGE: write all narrative, descriptions, character lines, enemy names, NPC names, place names, choices in English. Tags in square brackets are ALWAYS in English.`;
-
-  // Setting block is fully localized — name of the city, atmosphere hint.
-  // No more hard-coded English topo names leaking into Russian narration.
-  const setting = language === "ru"
-    ? `СЕТТИНГ: тёмное фэнтези, портовый город под названием «Серый Берег» (используй ИМЕННО это написание кириллицей, никогда не "Grey Shore"). Будь лаконичен — игра идёт на мобильном, в метро.`
-    : `SETTING: a dark fantasy harbor city called "Grey Shore". Be concise — mobile, on the metro.`;
+  const langInstruction = t("dm.systemPrompt.language");
+  const setting = t("dm.systemPrompt.setting");
 
   // ARC CONTEXT — current narrative arc the DM is steering toward.
   // Phases:
@@ -100,7 +92,6 @@ YOU MUST:
   // what kind of scene to write for the CURRENT phase.
   const arcBlock = arc
     ? (() => {
-        const phaseLabel = PHASE_LABELS[arc.phase];
         const phaseDirective = (() => {
           switch (arc.phase) {
             case 1: return `PHASE 1 — Hook. Introduce the hero to the arc: hint at the main goal and villain, no combat. End with 3 choices.`;
@@ -110,26 +101,18 @@ YOU MUST:
             case 5: return `PHASE 5 — FINAL. When the player actually reaches the final antagonist, stage the final fight with "${arc.antagonist}". Declare them via [ENEMY: <Name>, HP:28, AC:15, DMG:d8+2, MOTIVE:boss, BOSS] (BOSS flag REQUIRED), then [INITIATIVE]. This is the climax.`;
           }
         })();
-        return language === "ru"
-          ? `
+        const context = t("dm.systemPrompt.arcContext", {
+          goal: arc.goal,
+          antagonist: arc.antagonist,
+          setting: arc.setting,
+          midBossName: arc.midBossName,
+          phase: arc.phase,
+          phaseLabel: t(`journal.phase${arc.phase}`),
+          scene: arc.sceneCount + 1,
+        });
+        return `
 
-КОНТЕКСТ АРКИ (текущее приключение):
-- Цель героя: ${arc.goal}
-- Главный злодей: ${arc.antagonist}
-- Место действия: ${arc.setting}
-- Мини-босс арки: ${arc.midBossName}
-- Текущая фаза: ${arc.phase}/5 — ${phaseLabel} (сцена ${arc.sceneCount + 1})
-
-${phaseDirective}
-`
-          : `
-
-ARC CONTEXT (current adventure):
-- Hero goal: ${arc.goal}
-- Main villain: ${arc.antagonist}
-- Setting: ${arc.setting}
-- Arc mid-boss: ${arc.midBossName}
-- Current phase: ${arc.phase}/5 (scene ${arc.sceneCount + 1})
+${context}
 
 ${phaseDirective}
 `;
@@ -153,7 +136,7 @@ Gold: ${gold} gp${artifactBonus > 0 ? `\nArtifact bonus vs final boss: +${artifa
 ${spellsBlock}Inventory: ${inv} | Effects: ${eff}
 
 ENEMY ARCHETYPES — use solo encounter stats:
-(${language === "ru" ? "Используй русские имена в нарративе" : "Use English names in narrative"})
+(${t("dm.systemPrompt.enemyNames")})
 
 | Archetype      | HP | AC | ATK | DMG    | WIS | Tag             |
 |----------------|----|----|-----|--------|-----|-----------------|
@@ -199,7 +182,7 @@ SOCIAL CHECK vs ENEMY in combat:
 
 ARMOR UPGRADES:
   When player finds/buys better armor, use [UPGRADE: OldArmor -> NewArmor (AC N)]
-  The client parses the new AC from the item name pattern "AC N" or "КД N".
+  The client parses the new AC from the item name pattern ${t("dm.systemPrompt.armorClassPattern")}.
 
 COMBAT LOOT:
   Use only the [PREPARED COMBAT LOOT] supplied by the client. Let the engine announce the actual reward after the fight; focus narration on what happened in the fight.
@@ -558,7 +541,5 @@ ${setting}${mageRules}
 
 ${langInstruction}
 
-FINAL REMINDER: ${language === "ru"
-    ? "если хоть одно слово в твоём ответе вне [тегов] окажется латиницей — ответ считается ошибочным. Все собственные имена пиши кириллицей."
-    : "all narrative outside [tags] must be in English."}`;
+FINAL REMINDER: ${t("dm.systemPrompt.finalReminder")}`;
 }

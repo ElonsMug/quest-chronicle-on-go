@@ -415,6 +415,16 @@
     }
   },
   "dm": {
+    "systemPrompt": {
+      "language": "NARRATIVE LANGUAGE: write all narrative, descriptions, character lines, enemy names, NPC names, place names, choices in English. Tags in square brackets are ALWAYS in English.",
+      "setting": "SETTING: a dark fantasy harbor city called \"Grey Shore\". Be concise — mobile, on the metro.",
+      "emptyInventory": "empty",
+      "noEffects": "none",
+      "enemyNames": "Use English names in narrative",
+      "armorClassPattern": "\"AC N\"",
+      "finalReminder": "all narrative outside [tags] must be in English.",
+      "arcContext": "ARC CONTEXT (current adventure):\n- Hero goal: {{goal}}\n- Main villain: {{antagonist}}\n- Setting: {{setting}}\n- Arc mid-boss: {{midBossName}}\n- Current phase: {{phase}}/5 (scene {{scene}})"
+    },
     "masterUnavailableOpening": "The Master is temporarily unavailable. Retry to open this adventure.",
     "masterUnavailableTurn": "The Master is temporarily unavailable. Your move is saved for retry.",
     "retryOpening": "Retry opening scene",
