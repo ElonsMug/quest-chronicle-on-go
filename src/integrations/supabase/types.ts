@@ -17,15 +17,16 @@ export type Database = {
       game_saves: {
         Row: {
           class_id: string
-          game_state: Json
+          game_state: NonNullable<Json>
           gender: string | null
           id: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
-          game_state: Json
+          game_state: NonNullable<Json>
           gender?: string | null
           id?: string
           updated_at?: string
@@ -33,7 +34,7 @@ export type Database = {
         }
         Update: {
           class_id?: string
-          game_state?: Json
+          game_state?: NonNullable<Json>
           gender?: string | null
           id?: string
           updated_at?: string
@@ -55,6 +56,7 @@ export type Database = {
           id: string
           spirit_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
