@@ -39,6 +39,7 @@ import { canSettleGold, currentSceneMessageIndex, storyChoices } from "@/game/sc
 import { isScoutKit, vendorPrice } from "@/game/vendor";
 import { isDrinkPotionAction, isFireBoltScroll, isPotion } from "@/game/inventory";
 import { downloadSessionReport } from "@/game/sessionReport";
+import { SessionReportButton } from "@/components/game/SessionReportButton";
 import { gameReducer } from "@/game/reducer";
 import { initialGameState } from "@/game/state";
 import { FinishActions } from "@/components/game/FinishActions";
@@ -838,6 +839,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           onRetry={canRetryCombat ? retryCombat : undefined}
           onMenu={requestEndAdventure}
           onClose={() => { setShowDefeated(false); setDefeatDismissed(true); }}
+          onSaveSession={exportSession}
         />
       )}
       {(confirmingDefeat || endedInDefeat) && (
@@ -865,6 +867,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                 </div>
               </>
             )}
+            <SessionReportButton onDownload={exportSession} />
           </div>
         </div>
       )}
@@ -873,7 +876,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
           arc={arc}
           title={hallLobby && completion ? t(hallTitleKeys(completion)) : undefined}
           finds={adventureFinds}
-          onSaveSession={isGuest && hallLobby ? undefined : exportSession}
+          onSaveSession={exportSession}
           onMenu={leaveEnding}
           actions={hallLobby ? <FinishActions onSave={onSaveHero && saveHero} onHall={leaveEnding} busy={savingHero}
             error={saveHeroError ? t("heroSave.error") : null} sample={sampleSaveHero} /> : undefined}
@@ -933,14 +936,8 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
             <GameMusicToggle />
             <LanguageSwitcher disabled={loading || preparingArc || !!pendingTurn} onBeforeChange={handleLanguageBeforeChange} />
           </div>
-          {(!isGuest || !hallLobby) && <button
-            type="button"
-            onClick={exportSession}
-            title={t("sessionReport.description")}
-            className="col-start-1 row-start-2 justify-self-start text-left text-xs text-stone-400 underline decoration-stone-700 underline-offset-2 hover:text-amber-200 focus-visible:outline-amber-500 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-center"
-          >
-            {t("sessionReport.save")}
-          </button>}
+          <SessionReportButton onDownload={exportSession}
+            className="col-start-1 row-start-2 justify-self-start text-left text-xs text-stone-400 underline decoration-stone-700 underline-offset-2 hover:text-amber-200 focus-visible:outline-amber-500 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:justify-self-center" />
           {character && (
             <AdventureHud character={character} name={playerName} appearance={appearance}
               hp={hp} gold={gold} onNameClick={handleDevTap} />

@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import { useTranslation } from "react-i18next";
+import { SessionReportButton } from "./SessionReportButton";
 
 type Props = {
   hasPotion: boolean;
@@ -14,9 +15,10 @@ type Props = {
   onRetry?: () => void;
   onMenu: () => void;
   onClose: () => void;
+  onSaveSession: () => void;
 };
 
-export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetry, onMenu, onClose }: Props) {
+export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetry, onMenu, onClose, onSaveSession }: Props) {
   const { t } = useTranslation();
   return (
     <div
@@ -75,6 +77,7 @@ export function DefeatedScreen({ hasPotion, onContinueStory, onUsePotion, onRetr
           >
             {t("heroSave.end")}
           </button>
+          <SessionReportButton onDownload={onSaveSession} />
         </div>
       </div>
     </div>

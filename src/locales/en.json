@@ -73,7 +73,7 @@
     "pay": "Pay {{amount}} gp"
   },
   "sessionReport": {
-    "save": "Save session",
+    "save": "Download report",
     "description": "Download the story and game state for debugging"
   },
   "language": {

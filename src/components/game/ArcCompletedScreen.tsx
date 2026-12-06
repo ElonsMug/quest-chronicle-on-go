@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { SessionReportButton } from "./SessionReportButton";
 import type { ReactNode } from "react";
 import type { Arc } from "@/game/arcs";
 
@@ -63,11 +64,7 @@ export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu, a
         </section>
 
         <div className="space-y-2">
-          {onSaveSession && <button type="button" onClick={onSaveSession}
-            title={t("sessionReport.description")}
-            className="w-full rounded-xl border border-amber-800 bg-stone-900 py-3 font-semibold text-amber-200 hover:bg-amber-950 focus-visible:outline-amber-500">
-            {t("sessionReport.save")}
-          </button>}
+          {onSaveSession && <SessionReportButton onDownload={onSaveSession} />}
           <button type="button" disabled
             className="w-full rounded-xl border border-stone-700 bg-stone-900 py-3 font-semibold text-stone-500">
             {t("arcCompleted.supportLater")}
