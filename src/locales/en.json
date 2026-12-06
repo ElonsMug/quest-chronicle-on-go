@@ -486,6 +486,26 @@
     "freeNegotiation": "[Player wants to say or do something specific to {{name}} during the surrender moment. Show the free-input field — wait for the player's text. Do NOT auto-resolve.]",
     "playerDefeatedNarrative": "[Player defeated, narrative continues. Write 3-5 sentences continuing the story from the player's defeat (captured & wakes elsewhere / robbed & left unconscious / a stranger intervenes / regains consciousness later, weakened). Restore HP via [PLAYER_HP: N] (1-3 = barely alive, 5-7 = rescued, max = long recovery). Write [END_COMBAT: narrative] on its own line. NO [DAMAGE:]. Then 3 numbered choices for the new situation.]"
   },
+  "heroSave": {
+    "end": "End adventure",
+    "confirmTitle": "End this adventure?",
+    "confirmBody": "This ends the current adventure for good. You will be able to start a new one in the Hall.",
+    "defeatRecorded": "The adventure is over",
+    "explanation": "Sign in with Google to keep this hero and the outcome. You can also return to the Hall as a guest.",
+    "save": "Save hero",
+    "title": "Save your hero",
+    "google": "Google sign-in",
+    "retry": "Try again",
+    "saving": "Saving…",
+    "error": "Could not save your hero. Try again or return to the Hall.",
+    "saved": "Hero saved.",
+    "existing": "This Google account already has a hero. Its existing progress has been kept.",
+    "sample": "Local preview. Saving simulates Google sign-in and keeps the hero in this tab.",
+    "sampleSaved": "Test save complete. Your hero is back in the Hall.",
+    "sampleVictory": "The bandit lord fell. At dawn, a caravan crossed the trade road.",
+    "sampleDefeat": "Your legs give way at the gate. The torches blur above you.",
+    "defeatReaction": "The road was hard on you. Sit a while, or get ready to try again."
+  },
   "onboarding": {
     "lobby": {
       "firstGreeting": "There you are, {{name}}. Now I know whom to look for when the door opens again. Before you leave, decide how you want to face the road.",
@@ -504,6 +524,7 @@
       "replaceActive": "Starting a new adventure will replace your current save.",
       "confirmReplace": "Replace save and start",
       "reaction": {
+        "defeat": "The road was hard on you. Sit a while, or get ready to try again.",
         "victory": "‘{{title}}’. No wonder people are talking about you. Care to rest before you take to the road again?",
         "surrender": "‘{{title}}’. I hear it ended in surrender. You have time to rest, if you want it."
       },

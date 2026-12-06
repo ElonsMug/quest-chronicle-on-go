@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import type { Arc } from "@/game/arcs";
 
 type Props = {
@@ -7,9 +8,10 @@ type Props = {
   finds: string[];
   onSaveSession?: () => void;
   onMenu: () => void;
+  actions?: ReactNode;
 };
 
-export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu }: Props) {
+export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu, actions }: Props) {
   const { t } = useTranslation();
   const { ending } = arc;
   const counts = new Map<string, number>();
@@ -70,10 +72,10 @@ export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu }:
             className="w-full rounded-xl border border-stone-700 bg-stone-900 py-3 font-semibold text-stone-500">
             {t("arcCompleted.supportLater")}
           </button>
-          <button type="button" onClick={onMenu}
+          {actions ?? <button type="button" onClick={onMenu}
             className="w-full rounded-xl bg-amber-600 py-3 font-bold text-stone-950 hover:bg-amber-500">
             {t("arcCompleted.returnToMenu")}
-          </button>
+          </button>}
         </div>
       </div>
     </div>
