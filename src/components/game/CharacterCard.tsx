@@ -14,7 +14,7 @@ type Props = {
 export function CharacterCard({ char, selected, onSelect }: Props) {
   const { t } = useTranslation();
   return (
-    <button
+    <button data-choice-sound
       onClick={() => onSelect(char)}
       className={`relative w-full text-left rounded-2xl p-5 border transition-all duration-300 overflow-hidden ${
         selected

@@ -153,3 +153,385 @@
     transform: translateY(0);
   }
 }
+
+/* These coordinates are relative to the uncropped illustrations. */
+.scene-effects {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-room-glow,
+.scene-lamp-glow,
+.scene-mirror-glow,
+.scene-fireplace-glow,
+.scene-flame,
+.scene-window {
+  position: absolute;
+}
+
+.scene-room-glow {
+  inset: 34% 31% 34% 25%;
+}
+
+.scene-lamp-glow {
+  inset: 0 27.3% 0 0;
+  background: radial-gradient(ellipse, rgb(255 166 64 / 64%), rgb(255 123 22 / 30%) 42%, transparent 72%);
+}
+
+.scene-mirror-glow {
+  inset: 6.25% 0 46.875% 77.3%;
+  background: radial-gradient(ellipse, rgb(255 176 78 / 66%), rgb(255 138 39 / 24%) 43%, transparent 72%);
+}
+
+.scene-fireplace-glow {
+  inset: 24% 77% 46% -19%;
+  background: radial-gradient(ellipse, rgb(255 188 94 / 75%), rgb(255 128 32 / 32%) 48%, transparent 74%);
+}
+
+.scene-flame {
+  overflow: hidden;
+}
+
+.scene-flame--lamp {
+  inset: 45.2% 57% 48.5% 39.2%;
+}
+
+.scene-flame--fireplace {
+  inset: 34% 94% 51.3% -1.5%;
+}
+
+.scene-hall-light {
+  position: absolute;
+  opacity: 0.3;
+  background: radial-gradient(ellipse, rgb(255 170 74 / 56%), rgb(255 118 34 / 22%) 41%, transparent 70%);
+}
+
+.scene-hall-light--lantern {
+  inset: 6% 89% 80% 3%;
+  --hall-light-cycle: 4.7s;
+  --hall-light-phase: -1.8s;
+}
+
+.scene-hall-light--chandelier {
+  inset: -4% 24% 92% 57%;
+  --hall-light-cycle: 3.7s;
+  --hall-light-phase: -2.1s;
+}
+
+.scene-hall-heat {
+  position: absolute;
+  inset: 32.6% 73.5% 60% 18.8%;
+}
+
+/* Thin, feathered bands of blur cross the still stone above the flame. */
+.scene-hall-heat > span {
+  position: absolute;
+  left: 6%;
+  bottom: 2%;
+  width: 65%;
+  height: 31%;
+  opacity: 0;
+  backdrop-filter: blur(1.35px) brightness(1.07);
+  mask-image: radial-gradient(ellipse, #000 14%, #0009 50%, transparent 74%);
+  --heat-cycle: 2.3s;
+  --heat-phase: -0.4s;
+}
+
+.scene-hall-heat > span:nth-child(2) {
+  left: 27%;
+  width: 59%;
+  --heat-cycle: 2.9s;
+  --heat-phase: -1.56s;
+}
+
+.scene-hall-heat > span:nth-child(3) {
+  left: 15%;
+  width: 49%;
+  --heat-cycle: 2.6s;
+  --heat-phase: -2.03s;
+}
+
+.scene-flame--hall-lantern {
+  inset: 12.05% 92.45% 85.85% 6.6%;
+  --tongue-stagger: -0.6s;
+}
+
+.scene-flame--hall-candle {
+  width: 1.3%;
+  height: 3.3%;
+  transform: translateX(-50%);
+  --tongue-stagger: -0.3s;
+}
+
+.scene-flame--hall-candle:nth-of-type(even) {
+  --tongue-stagger: -0.9s;
+}
+
+.scene-hall-sky {
+  position: absolute;
+  inset: 19.5% 0.9% 61% 95.15%;
+  overflow: hidden;
+  clip-path: polygon(0 15%, 23% 8%, 66% 0, 83% 16%, 92% 36%, 96% 61%, 100% 98%, 76% 91%, 58% 88%, 38% 96%, 0 91%);
+  background: linear-gradient(to bottom, #3f5785 7%, #7283b1 48%, #a493bb 76%, transparent 100%);
+}
+
+.scene-hall-clouds {
+  position: absolute;
+  inset: 1% -54% 31%;
+  --cloud-cycle: 6.2s;
+  --cloud-phase: -2.7s;
+  background:
+    radial-gradient(ellipse 15% 15% at 38% 38%, #a3b1d5 33%, transparent 94%),
+    radial-gradient(ellipse 19% 22% at 51% 37%, #a8b7dc 35%, transparent 96%),
+    radial-gradient(ellipse 14% 13% at 67% 48%, #a1afd4 32%, transparent 95%),
+    radial-gradient(ellipse 29% 15% at 51% 54%, #8d9dc8 51%, transparent 98%);
+}
+
+.scene-hall-clouds--near {
+  inset: 20% -54% 10%;
+  --cloud-cycle: 4.4s;
+  --cloud-phase: -2.2s;
+  background:
+    radial-gradient(ellipse 15% 19% at 34% 45%, #35496f 43%, transparent 96%),
+    radial-gradient(ellipse 19% 24% at 50% 38%, #34476d 45%, transparent 96%),
+    radial-gradient(ellipse 16% 16% at 66% 49%, #3d507b 39%, transparent 96%),
+    radial-gradient(ellipse 29% 16% at 49% 59%, #445681 52%, transparent 98%),
+    radial-gradient(ellipse 25% 11% at 53% 68%, #c69bb8 34%, transparent 97%);
+}
+
+/* Recess the painted core so the moving contours read inside the glass. */
+.scene-flame::before {
+  content: "";
+  position: absolute;
+  inset: 18% 0 0;
+  background: radial-gradient(ellipse at 53% 76%, rgb(85 32 10 / 73%), rgb(125 51 12 / 44%) 37%, transparent 72%);
+}
+
+.scene-flame-tongue {
+  position: absolute;
+  bottom: 12%;
+  transform-origin: 50% 90%;
+  clip-path: polygon(51% 0, 58% 20%, 74% 38%, 87% 51%, 97% 72%, 88% 91%, 71% 100%, 34% 100%, 10% 90%, 3% 76%, 17% 58%, 36% 45%, 28% 29%);
+  background: linear-gradient(to top, rgb(255 215 107 / 94%), rgb(255 153 42 / 92%) 46%, rgb(233 82 15 / 60%) 77%, transparent);
+}
+
+.scene-flame-tongue--left {
+  left: 12%;
+  width: 47%;
+  height: 68%;
+  --tongue-cycle: 1.54s;
+  --tongue-phase: -0.47s;
+}
+
+.scene-flame-tongue--right {
+  left: 47%;
+  width: 41%;
+  height: 59%;
+  --tongue-cycle: 1.99s;
+  --tongue-phase: -0.98s;
+  animation-direction: reverse;
+}
+
+.scene-flame-tongue--core {
+  left: 34%;
+  width: 34%;
+  height: 66%;
+  --tongue-cycle: 1.21s;
+  --tongue-phase: -0.3s;
+  background: linear-gradient(to top, rgb(255 250 202), rgb(255 232 145 / 96%) 38%, rgb(255 175 52 / 77%) 67%, transparent);
+}
+
+.scene-flame--hall-hearth {
+  inset: 38.8% 76% 49.5% 19.4%;
+  filter: blur(0.65px);
+}
+
+.scene-flame--hall-hearth::before {
+  background: radial-gradient(ellipse at 43% 78%, rgb(85 35 14 / 27%), transparent 70%);
+}
+
+.scene-flame--hall-hearth .scene-flame-tongue {
+  bottom: 8%;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgb(255 244 183 / 88%), rgb(255 182 64 / 74%) 43%, rgb(232 101 29 / 42%) 75%, transparent);
+}
+
+.scene-flame--hall-hearth .scene-flame-tongue--left {
+  left: 7%;
+  width: 35%;
+  height: 66%;
+  clip-path: polygon(26% 0, 48% 20%, 49% 41%, 86% 56%, 82% 76%, 100% 91%, 55% 100%, 10% 94%, 22% 70%, 7% 49%, 30% 23%);
+  --tongue-cycle: 1.24s;
+}
+
+.scene-flame--hall-hearth .scene-flame-tongue--right {
+  left: 50%;
+  width: 39%;
+  height: 56%;
+  clip-path: polygon(81% 0, 67% 29%, 88% 50%, 64% 65%, 93% 86%, 79% 100%, 23% 96%, 9% 80%, 33% 56%, 34% 34%);
+  --tongue-cycle: 1.73s;
+}
+
+.scene-flame--hall-hearth .scene-flame-tongue--core {
+  left: 29%;
+  width: 31%;
+  height: 86%;
+  clip-path: polygon(52% 0, 64% 24%, 44% 36%, 68% 52%, 73% 71%, 96% 88%, 71% 100%, 26% 100%, 9% 86%, 33% 73%, 23% 54%, 34% 30%);
+  --tongue-cycle: 1.47s;
+}
+
+.scene-hall-smoke {
+  position: absolute;
+  inset: 27.5% 73.8% 56.2% 19%;
+  opacity: 0.3;
+  mask-image: linear-gradient(transparent, #000 26%, #000 83%, transparent);
+  overflow: hidden;
+}
+
+.scene-hall-smoke > span {
+  position: absolute;
+  inset: 37% 19% -8% 22%;
+  opacity: 0;
+  scale: 1.15;
+  transform-origin: center bottom;
+  background:
+    radial-gradient(ellipse 16% 33% at 46% 81%, #c5b7a6 10%, transparent 92%),
+    radial-gradient(ellipse 20% 26% at 57% 61%, #c5b7a6 10%, transparent 90%),
+    radial-gradient(ellipse 27% 23% at 48% 40%, #b5aa9d 12%, transparent 90%),
+    radial-gradient(ellipse 31% 18% at 32% 26%, #b5aa9d 9%, transparent 94%);
+  --smoke-cycle: 5.6s;
+  --smoke-phase: -1.2s;
+}
+
+.scene-hall-smoke > span + span {
+  inset: 43% 23% -9% 27%;
+  --smoke-cycle: 6.8s;
+  --smoke-phase: -4s;
+}
+
+.scene-window {
+  inset: 10% 91% 59% 2%;
+  overflow: hidden;
+  clip-path: polygon(4% 23%, 41% 3%, 70% 12%, 90% 33%, 91% 94%, 23% 95%, 12% 75%);
+}
+
+.scene-window-shadow {
+  position: absolute;
+  inset: 3% -45% 6% -45%;
+  background:
+    linear-gradient(72deg, transparent 48%, rgb(5 16 27 / 62%) 50%, rgb(5 16 27 / 62%) 53%, transparent 56%),
+    linear-gradient(40deg, transparent 54%, rgb(5 16 27 / 44%) 55%, transparent 58%) left center / 66% 62% no-repeat;
+  opacity: 0.31;
+  transform-origin: 48% 100%;
+}
+
+.scene-room-glow,
+.scene-fireplace-glow {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-room-glow,
+  .scene-fireplace-glow {
+    animation: scene-lamplight 4.4s ease-in-out infinite paused;
+  }
+
+  .scene-fireplace-glow {
+    animation-duration: 3.2s;
+  }
+
+  .scene-flame-tongue {
+    animation-name: scene-flame-tongue;
+    animation-duration: var(--tongue-cycle);
+    animation-delay: calc(var(--tongue-phase) + var(--tongue-stagger, 0s));
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-play-state: paused;
+  }
+
+  .scene-flame--hall-hearth .scene-flame-tongue {
+    animation-name: scene-hearth-tongue;
+  }
+
+  .scene-window-shadow {
+    animation: scene-wind 7.8s ease-in-out infinite alternate paused;
+  }
+
+  .scene-hall-light {
+    animation: scene-lamplight var(--hall-light-cycle) ease-in-out var(--hall-light-phase, 0s) infinite paused;
+  }
+
+  .scene-hall-clouds {
+    animation: scene-cloud-drift var(--cloud-cycle) linear var(--cloud-phase) infinite paused;
+  }
+
+  .scene-hall-heat > span {
+    animation: scene-heat-rise var(--heat-cycle) ease-out var(--heat-phase) infinite paused;
+  }
+
+  .scene-hall-smoke > span {
+    animation: scene-smoke-rise var(--smoke-cycle) ease-in-out var(--smoke-phase) infinite paused;
+  }
+
+  .scene-effects[data-scene-visible] :is(.scene-room-glow, .scene-fireplace-glow,
+      .scene-flame-tongue, .scene-window-shadow, .scene-hall-light, .scene-hall-clouds,
+      .scene-hall-heat > span, .scene-hall-smoke > span) {
+    animation-play-state: running;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-effects {
+    display: none;
+  }
+}
+
+@keyframes scene-lamplight {
+  0%, 100% { opacity: 0.34; }
+  17%, 73% { opacity: 0.61; }
+  33% { opacity: 0.46; }
+  50% { opacity: 0.28; }
+  89% { opacity: 0.46; }
+}
+
+@keyframes scene-flame-tongue {
+  0%, 100% { opacity: 0.72; transform: skewX(-9deg) scale(0.85, 0.70); }
+  27% { opacity: 0.94; transform: skewX(19deg) scale(0.72, 1.25); }
+  52% { opacity: 0.88; transform: skewX(-17deg) scale(0.95, 1.08); }
+  78% { opacity: 0.55; transform: skewX(11deg) scale(1.12, 0.58); }
+}
+
+@keyframes scene-wind {
+  from { transform: translateX(-7%) rotate(-3deg); }
+  to { transform: translateX(12%) rotate(4deg); }
+}
+
+@keyframes scene-cloud-drift {
+  0% { transform: translateX(-59%); }
+  100% { transform: translateX(59%); }
+}
+
+@keyframes scene-heat-rise {
+  0% { transform: translate(0, 0) rotate(-4deg); opacity: 0; }
+  28% { opacity: 0.8; }
+  51% { transform: translate(-9%, -93%) rotate(7deg); }
+  72% { opacity: 0.62; }
+  100% { transform: translate(13%, -211%) rotate(-7deg); opacity: 0; }
+}
+
+@keyframes scene-hearth-tongue {
+  0%, 100% { transform: skewX(-7deg) scale(0.92, 0.77); opacity: 0.46; }
+  23% { transform: skewX(15deg) scale(0.75, 1.16); opacity: 0.88; }
+  43% { transform: skewX(-14deg) scale(0.93, 0.92); opacity: 0.7; }
+  62% { transform: skewX(7deg) scale(0.84, 1.02); opacity: 0.82; }
+  81% { transform: skewX(-9deg) scale(1.02, 0.63); opacity: 0.53; }
+}
+
+@keyframes scene-smoke-rise {
+  0% { transform: translate(3%, 23%) rotate(-5deg) scale(0.72); opacity: 0; }
+  29% { transform: translate(-12%, -6%) rotate(9deg) scale(0.94); opacity: 0.82; }
+  60% { transform: translate(11%, -39%) rotate(-11deg) scale(1.1); opacity: 0.7; }
+  100% { transform: translate(-17%, -80%) rotate(10deg) scale(1.35); opacity: 0; }
+}

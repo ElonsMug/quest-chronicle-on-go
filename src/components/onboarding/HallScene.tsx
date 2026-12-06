@@ -1,17 +1,26 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { GameMusicToggle, useMusicScene } from "@/components/game/GameMusic";
 import { BrennPortrait } from "@/components/game/BrennPortrait";
 
 export const hallPrimaryButtonClass = "w-full rounded-xl bg-amber-700 px-4 py-3 font-semibold text-stone-950 enabled:hover:bg-amber-600 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400";
 export const hallChoiceSurfaceClass = "rounded-xl border border-stone-700 bg-stone-900 font-semibold text-amber-100 hover:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 aria-pressed:border-amber-500 aria-pressed:bg-stone-800";
 export const hallChoiceButtonClass = `w-full px-4 py-3 text-left ${hallChoiceSurfaceClass}`;
 
-export function HallScene({ children, ref }: { children: ReactNode; ref?: Ref<HTMLElement> }) {
+export function HallScene({ children, ref, compact = false }: {
+  children: ReactNode;
+  ref?: Ref<HTMLElement>;
+  compact?: boolean;
+}) {
+  useMusicScene("hall");
   return (
-    <main ref={ref} tabIndex={-1} className="relative flex min-h-screen flex-col items-center bg-[linear-gradient(180deg,#0c0a09_0%,#1c1917_100%)] px-5 pb-12 pt-20 focus:outline-none sm:px-8 sm:pt-28"
+    <main ref={ref} tabIndex={-1} className={`relative flex min-h-screen flex-col items-center bg-[linear-gradient(180deg,#0c0a09_0%,#1c1917_100%)] px-5 pb-12 focus:outline-none sm:px-8 ${compact ? "pt-16" : "pt-20 sm:pt-28"}`}
       style={{ fontFamily: "serif" }}>
-      <LanguageSwitcher className="absolute top-4 right-4" />
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <GameMusicToggle />
+        <LanguageSwitcher />
+      </div>
       {children}
     </main>
   );
