@@ -3,11 +3,13 @@ import type { Arc } from "@/game/arcs";
 
 type Props = {
   arc: Arc;
+  title?: string;
   finds: string[];
+  onSaveSession: () => void;
   onMenu: () => void;
 };
 
-export function ArcCompletedScreen({ arc, finds, onMenu }: Props) {
+export function ArcCompletedScreen({ arc, title, finds, onSaveSession, onMenu }: Props) {
   const { t } = useTranslation();
   const { ending } = arc;
   const counts = new Map<string, number>();
@@ -20,6 +22,7 @@ export function ArcCompletedScreen({ arc, finds, onMenu }: Props) {
         <header className="text-center">
           <span aria-hidden="true" className="block text-5xl mb-3">🏆</span>
           <h1 id="arc-completed-title" className="text-3xl font-bold text-amber-200">{t("arcCompleted.title")}</h1>
+          {title && <p className="mt-2 font-semibold text-amber-300">{title}</p>}
           <p className="mt-2 text-sm text-stone-400">{arc.goal}</p>
         </header>
 
@@ -58,6 +61,11 @@ export function ArcCompletedScreen({ arc, finds, onMenu }: Props) {
         </section>
 
         <div className="space-y-2">
+          <button type="button" onClick={onSaveSession}
+            title={t("sessionReport.description")}
+            className="w-full rounded-xl border border-amber-800 bg-stone-900 py-3 font-semibold text-amber-200 hover:bg-amber-950 focus-visible:outline-amber-500">
+            {t("sessionReport.save")}
+          </button>
           <button type="button" disabled
             className="w-full rounded-xl border border-stone-700 bg-stone-900 py-3 font-semibold text-stone-500">
             {t("arcCompleted.supportLater")}

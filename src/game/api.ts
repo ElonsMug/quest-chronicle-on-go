@@ -10,11 +10,13 @@ import type { DmUsage } from "../../supabase/functions/_shared/dm-provider";
 import type { DMRequest } from "../../supabase/functions/_shared/dm-security";
 import type { Ally, Character, ChatMessage, Enemy } from "./types";
 import type { Arc } from "./arcs";
+import type { HeroNarrativeIdentity } from "./heroIdentity";
 import { buildSystemPrompt } from "./prompt";
 import { stripEnemyAttackRolls } from "./combatTurn";
 
 export type DMRequestArgs = {
   character: Character;
+  heroIdentity?: HeroNarrativeIdentity;
   hp: number;
   inventory: string[];
   effects: string[];
@@ -48,7 +50,7 @@ export async function callDM(args: DMRequestArgs): Promise<string> {
 
   const text = await requestDm({
     purpose: "turn",
-    system: buildSystemPrompt(character, hp, inventory, effects, slotsForPrompt, language, arc, gold, ac, artifactBonus, combatants),
+    system: buildSystemPrompt(character, hp, inventory, effects, slotsForPrompt, language, arc, gold, ac, artifactBonus, combatants, args.heroIdentity),
     messages: [
       ...history.map(({ role, content, source }) => ({
         role,

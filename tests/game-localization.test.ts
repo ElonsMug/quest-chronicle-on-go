@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { buildCharacters } from "../src/game/characters.ts";
+import { buildSystemPrompt } from "../src/game/prompt.ts";
 import { ARC_TEMPLATES, createArcFromTemplate, parseArcVariation } from "../src/game/arcs.ts";
 import { describeCombatants, findCombatantIndex } from "../src/game/combatReferences.ts";
 import { parseDMResponse } from "../src/game/parser.ts";
@@ -59,5 +61,19 @@ test("Russian check names map to the same stats as English names", () => {
     const check = { stat, dc: 12 };
     assert.deepEqual(parseDMResponse(`[ROLL: ${ru}, DC=12]`).rollRequest, check);
     assert.deepEqual(parseDMResponse(`[ROLL: ${en}, DC=12]`).rollRequest, check);
+  }
+});
+
+
+test("the DM receives the localized people and chosen address alongside the hero's own name", () => {
+  const character = buildCharacters(key => key)[0];
+  const sampleName = 'Runa "The Bold"';
+  for (const [language, people, pronouns] of [
+    ["ru", "Дварф", "Они"],
+    ["en", "Dwarf", "They / Them"],
+  ] as const) {
+    const prompt = buildSystemPrompt(character, character.hp, character.startItems, [], null, language,
+      null, 0, character.ac, 0, undefined, { name: sampleName, people: "dwarf", address: "other" });
+    assert.ok(prompt.includes(JSON.stringify({ name: sampleName, people, pronouns })));
   }
 });
