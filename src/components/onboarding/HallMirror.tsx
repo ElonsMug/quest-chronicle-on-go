@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import roomImage from "@/assets/hall-room.jpg";
+import { HallRoomArtwork } from "./HallRoomArtwork";
 import {
   BrennDialogue, HallScene, HallSequence, hallChoiceSurfaceClass,
 } from "@/components/onboarding/HallScene";
@@ -51,7 +51,7 @@ export function HallMirror({ name, initial, onConfirm, onCancel }: {
     choices = (
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby="mirror-heading">
         {heroPeoples.map(value => (
-          <button key={value} type="button" className={compactChoice} aria-pressed={people === value}
+          <button key={value} type="button" data-choice-sound className={compactChoice} aria-pressed={people === value}
             onClick={() => {
               if (people !== value) setOption(null);
               setPeople(value);
@@ -65,7 +65,7 @@ export function HallMirror({ name, initial, onConfirm, onCancel }: {
     choices = (
       <div className="flex flex-wrap gap-2" role="group" aria-labelledby="mirror-heading">
         {portraitGenders.map(value => (
-          <button key={value} type="button" className={compactChoice} aria-pressed={gender === value}
+          <button key={value} type="button" data-choice-sound className={compactChoice} aria-pressed={gender === value}
             onClick={() => {
               if (gender !== value) setOption(null);
               setGender(value);
@@ -79,7 +79,7 @@ export function HallMirror({ name, initial, onConfirm, onCancel }: {
     choices = (
       <div className="mx-auto grid w-full max-w-sm grid-cols-3 gap-2" role="group" aria-labelledby="mirror-heading">
         {portraitOptions.map(value => (
-          <button key={value} type="button"
+          <button key={value} type="button" data-choice-sound
             className={`min-w-0 overflow-hidden ${hallChoiceSurfaceClass}`}
             aria-pressed={option === value} onClick={() => setOption(value)}>
             <HeroPortrait appearance={{ people, gender, option: value }} className="aspect-square" />
@@ -91,22 +91,19 @@ export function HallMirror({ name, initial, onConfirm, onCancel }: {
   }
 
   const artwork = (
-    <div className={`relative w-full overflow-hidden rounded-lg border border-amber-900/60 bg-stone-900 ${isRoom ? "aspect-[4/3] sm:aspect-[31/20]" : "aspect-[4/3] sm:aspect-[9/5]"}`}>
-      <div className={`absolute left-0 top-1/2 aspect-[4/3] w-full -translate-y-1/2 origin-[69%_40%] ${isRoom ? "" : "scale-110"}`}>
-        <img src={roomImage} alt="" width={1448} height={1086} className="h-full w-full object-cover" />
-        {!isRoom && reflection && (
-          <div className="pointer-events-none absolute left-[61.5%] top-[14.5%] h-[52%] w-[17%] overflow-hidden rounded-[50%]"
-            style={{ maskImage: "radial-gradient(ellipse, black 46%, transparent 75%)" }}>
-            <HeroPortrait appearance={reflection} className="h-full"
-              imageClassName={`object-[50%_15%] ${showChosenPortrait ? "opacity-90" : "opacity-75 brightness-50 saturate-50 blur-[2px]"}`} />
-          </div>
-        )}
-        {isRoom && (
-          <button type="button" onClick={() => setStep("people")} aria-label={t("onboarding.mirror.approach")}
-            className="absolute left-[59%] top-[11%] h-[59%] w-[23%] rounded-[50%] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 hover:bg-amber-400/10" />
-        )}
-      </div>
-    </div>
+    <HallRoomArtwork zoom={!isRoom} className={`rounded-lg border border-amber-900/60 ${isRoom ? "aspect-[4/3] sm:aspect-[31/20]" : "aspect-[4/3] sm:aspect-[9/5]"}`}>
+      {!isRoom && reflection && (
+        <div className="pointer-events-none absolute left-[61.5%] top-[14.5%] h-[52%] w-[17%] overflow-hidden rounded-[50%]"
+          style={{ maskImage: "radial-gradient(ellipse, black 46%, transparent 75%)" }}>
+          <HeroPortrait appearance={reflection} className="h-full"
+            imageClassName={`object-[50%_15%] ${showChosenPortrait ? "opacity-90" : "opacity-75 brightness-50 saturate-50 blur-[2px]"}`} />
+        </div>
+      )}
+      {isRoom && (
+        <button type="button" data-choice-sound onClick={() => setStep("people")} aria-label={t("onboarding.mirror.approach")}
+          className="absolute left-[59%] top-[11%] h-[59%] w-[23%] rounded-[50%] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 hover:bg-amber-400/10" />
+      )}
+    </HallRoomArtwork>
   );
   const heading = <h1 id="mirror-heading" className="text-2xl font-semibold text-amber-100">{title}</h1>;
   const lines = isRoom ? [
@@ -131,12 +128,12 @@ export function HallMirror({ name, initial, onConfirm, onCancel }: {
     ...(isRoom ? [] : [choices]),
     <div className="flex flex-wrap items-center justify-end gap-2">
       {!isRoom && (
-        <button type="button" onClick={goBack}
+        <button type="button" data-choice-sound onClick={goBack}
           className="min-h-9 rounded-lg px-2.5 text-sm text-stone-300 hover:text-amber-200 focus-visible:outline-amber-400 pointer-coarse:min-h-11">
           {t("onboarding.mirror.back")}
         </button>
       )}
-      <button type="button" className={compactPrimary} disabled={!isRoom && !ready} onClick={advance}>
+      <button type="button" data-choice-sound className={compactPrimary} disabled={!isRoom && !ready} onClick={advance}>
         {t(isRoom ? "onboarding.mirror.look" : step === "portrait" ? "onboarding.mirror.confirm" : "onboarding.mirror.next")}
       </button>
     </div>,

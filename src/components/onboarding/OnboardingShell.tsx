@@ -6,6 +6,7 @@ import { clearPendingHero, readPendingHero, stagePendingHero, type FinishedHero 
 import SoloDnD from "@/components/SoloDnD";
 import { BrennPortrait } from "@/components/game/BrennPortrait";
 import { rollAbilityCheck } from "@/game/dice";
+import { GameMusicProvider } from "@/components/game/GameMusic";
 import { HallMirror } from "@/components/onboarding/HallMirror";
 import {
   BrennDialogue, HallScene, HallSequence, hallPrimaryButtonClass, hallChoiceButtonClass,
@@ -26,8 +27,11 @@ export function OnboardingShell() {
     if (stage === "active" || stage === "completed" || stage === "victory" || stage === "defeat") setSample(stage);
   }, []);
 
-  if (sample) return <AuthProvider guest><HallAdventure sample={sample} /></AuthProvider>;
-  return <HallAdventure />;
+  return (
+    <GameMusicProvider>
+      {sample ? <AuthProvider guest><HallAdventure sample={sample} /></AuthProvider> : <HallAdventure />}
+    </GameMusicProvider>
+  );
 }
 
 function HallAdventure({ sample }: { sample?: HallPlaytest }) {
@@ -227,11 +231,11 @@ function HallArrival({ nameEntry }: { nameEntry: HallNameEntry }) {
       <p>{t(roll.success ? "onboarding.awakening.wakeSuccess" : "onboarding.awakening.wakeFailure")}</p>,
       <p>{t("onboarding.awakening.hallDescription")}</p>,
       <div className="flex justify-center py-2">
-        <BrennPortrait className="size-56 max-w-full sm:size-72" />
+        <BrennPortrait animateFire className="w-56 max-w-full sm:w-72" />
       </div>,
     ];
     actions = [
-      <button type="button"
+      <button type="button" data-choice-sound
         onClick={() => {
           setIntroduced(true);
           moveToScreen();
@@ -255,7 +259,7 @@ function HallArrival({ nameEntry }: { nameEntry: HallNameEntry }) {
     const opening = t("onboarding.awakening.opening", { returnObjects: true }) as string[];
     lines = opening.map(line => <p>{line}</p>);
     actions = hallSounds.map(choice => (
-      <button type="button" onClick={() => setSound(choice)} className={hallChoiceButtonClass}>
+      <button type="button" data-choice-sound onClick={() => setSound(choice)} className={hallChoiceButtonClass}>
         {t(`onboarding.awakening.sounds.${choice}.label`)}
       </button>
     ));
@@ -284,7 +288,7 @@ function NameForm({ value, onChange, onConfirm }: HallNameEntry) {
         placeholder={t("onboarding.nameLabel")}
         className="w-full rounded-lg border border-stone-700 bg-stone-950 px-3 py-2.5 text-base text-amber-100 focus-visible:outline-amber-500"
       />
-      <button type="submit" disabled={!name}
+      <button type="submit" data-choice-sound disabled={!name}
         className="rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-stone-950 hover:bg-amber-500 disabled:opacity-50">
         {t("onboarding.nameConfirm")}
       </button>

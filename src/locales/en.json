@@ -159,7 +159,7 @@
       "ability": "Berserk",
       "abilityDesc": "Once per fight: +2 damage / -2 AC for 2 turns",
       "weapon": "Sword",
-      "backstory": "A former mercenary from Grey Shore. You've seen wars and betrayals, but you never put down the blade.",
+      "backstory": "A former mercenary from the borderlands. You've seen wars and betrayals, but you never put down the blade.",
       "items": {
         "shortSword": "Short Sword",
         "leatherArmor": "Leather Armor",
@@ -506,9 +506,17 @@
     "sampleDefeat": "Your legs give way at the gate. The torches blur above you.",
     "defeatReaction": "The road was hard on you. Sit a while, or get ready to try again."
   },
+  "hallMusic": {
+    "label": "Sound",
+    "error": "Music could not load. You can try again."
+  },
   "onboarding": {
     "lobby": {
       "firstGreeting": "There you are, {{name}}. Now I know whom to look for when the door opens again. Before you leave, decide how you want to face the road.",
+      "activeGreeting": "Welcome back, {{name}}. Your room is upstairs. When you’re ready to get back on the road, you know the way out.",
+      "hallImage": "The Hall of the Fallen. The stairs to the rooms are on the left, Brenn sits by the hearth in the middle, and the gates are on the right.",
+      "myRoom": "My room",
+      "brenn": "Brenn",
       "active": "Adventure in progress",
       "resume": "Continue adventure",
       "newJourney": "New adventure",
@@ -516,8 +524,10 @@
       "chooseClassNow": "Choose a class now",
       "rest": "Take a rest",
       "back": "Back to the Hall",
+      "backToRoom": "Back to your room",
       "roomTitle": "Your room",
       "roomNarrative": "You pull the door shut and sit by the warm lamp. The Hall hums beyond the wall. The road can wait.",
+      "roomRested": "You’ve rested by the warm lamp. You can head downstairs to Brenn or get ready for the road.",
       "lastJourney": "Last adventure",
       "guestReplaceActive": "Starting a new adventure will end your current one.",
       "confirmGuestReplace": "End current adventure and start",
@@ -567,7 +577,6 @@
       }
     },
     "hall": "Hall of the Fallen",
-    "select_subheading": "The Crossroads of Shadows",
     "hostName": "Brenn Copperhand",
     "signIn": "Sign in with Google",
     "nameLabel": "Your name",

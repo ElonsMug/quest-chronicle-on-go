@@ -58,6 +58,7 @@ import { InitiativeBlock } from "@/components/game/InitiativeBlock";
 import { RollBlock } from "@/components/game/RollBlock";
 import { CharacterCard } from "@/components/game/CharacterCard";
 import { AdventureHud } from "@/components/game/AdventureHud";
+import { GameMusicToggle, useMusicScene } from "@/components/game/GameMusic";
 import { HallLobby } from "@/components/onboarding/HallLobby";
 import { hallCompletion, hallTitleKeys, readHallCompletion, type HallCompletion } from "@/game/hallCompletion";
 import { readHeroAddress, type HeroAddress } from "@/game/heroIdentity";
@@ -319,6 +320,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
   const completion = useMemo(() => hallCompletion(arc) ?? lastCompletion, [arc, lastCompletion]);
   const endedInDefeat = !!closedDefeat && closedDefeat.arcId === arc?.id;
   const activeAdventure = !!character && !arc?.completed && !endedInDefeat;
+  useMusicScene(screen === "select" && hallLobby ? "hall" : undefined);
   const gameState = useMemo(() => ({
     ...game,
     combatCheckpoint: game.inCombat ? combatCheckpointRef.current : null,
@@ -588,11 +590,11 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
         window.scrollTo({ top: 0, behavior: "instant" });
         setScreen("game");
       }}
+      onEnterRoom={() => setInHallRoom(true)}
       onRest={() => {
         const previous = endedInDefeat ? closedDefeat : completion;
         if (!previous) return;
         setRestedArcId(previous.arcId);
-        setInHallRoom(true);
       }}
       onLeaveRoom={() => setInHallRoom(false)} onEditAppearance={onEditAppearance} />;
   }
@@ -605,33 +607,26 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
 
     return (
       <div className="min-h-screen flex flex-col relative" style={{ background: "linear-gradient(180deg,#0c0a09 0%,#1c1917 100%)", fontFamily: "serif" }}>
-        <div className="absolute top-3 right-3 z-10">
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+          <GameMusicToggle />
           <LanguageSwitcher />
         </div>
-        {hallLobby && <button type="button" onClick={returnToHall}
+        {hallLobby && <button type="button" data-choice-sound onClick={() => setScreen("hall")}
           className="absolute left-4 top-3 min-h-10 text-sm text-amber-200 hover:text-amber-100">
-          ← {t("onboarding.lobby.back")}
+          ← {t(inHallRoom ? "onboarding.lobby.backToRoom" : "onboarding.lobby.back")}
         </button>}
         <div className="text-center pt-12 pb-6 px-6">
-          <div className="text-amber-600 text-xs tracking-[0.4em] uppercase mb-2">{t("menu.tagline")}</div>
           <h1 className="text-4xl font-bold text-amber-100 leading-tight mb-2 whitespace-pre-line">{t("menu.title")}</h1>
           <p className="text-stone-500 text-sm">{t("menu.subtitle")}</p>
           <div className="mt-4 w-16 h-px bg-amber-700/50 mx-auto" />
-          {playerName && (
-            <>
-              <div className="text-amber-600 text-[10px] tracking-[0.4em] uppercase mt-5 mb-1">
-                {t("onboarding.select_subheading")}
-              </div>
-              <div className="break-words text-2xl text-amber-100">{playerName}</div>
-            </>
-          )}
+          {playerName && <div className="mt-5 break-words text-2xl text-amber-100">{playerName}</div>}
         </div>
         <div className="px-4 pb-8 flex flex-col gap-3 max-w-md mx-auto w-full">
           <h2 className="text-stone-500 text-xs text-center mb-1 tracking-wide uppercase">{t("menu.chooseHero")}</h2>
           {characters.map(char => (
             <CharacterCard key={char.id} char={char} selected={hero?.id === char.id} onSelect={setSelectedChar} />
           ))}
-          {!lighthouseOnly && <button
+          {!lighthouseOnly && <button data-choice-sound
             onClick={() => {
               if (!hero) return;
               if (oneShotOnly) setOneShotHero({ hero, language });
@@ -673,6 +668,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
               ] as const).map(([key, label]) => (
                 <button
                   key={key}
+                  data-choice-sound
                   onClick={() => setDraftAddress(key)}
                   aria-pressed={draftAddress === key}
                   className={`w-full py-3 rounded-xl border text-amber-100 font-bold transition-colors ${
@@ -682,7 +678,7 @@ export default function SoloDnD({ restoreSave, lighthouseOnly = false, oneShotOn
                   {label}
                 </button>
               ))}
-              <button
+              <button data-choice-sound
                 disabled={!draftAddress}
                 onClick={() => {
                   const ch = pendingGenderChar;
