@@ -11,6 +11,7 @@
 
 import type { Ally, Character, Enemy } from "./types";
 import type { Arc } from "./arcs";
+import type { HeroNarrativeIdentity } from "./heroIdentity";
 import i18n from "../i18n";
 import { describeCombatants } from "./combatReferences";
 import { scoutKitName, vendorPrice } from "./vendor";
@@ -27,6 +28,7 @@ export function buildSystemPrompt(
   ac: number = 10,
   artifactBonus: number = 0,
   combatants?: { enemies: readonly Enemy[]; allies: readonly Ally[] },
+  heroIdentity?: HeroNarrativeIdentity,
 ): string {
   const t = i18n.getFixedT(language);
   const roster = combatants ? [
@@ -78,6 +80,14 @@ YOU MUST:
   // rule is critical: the LLM must understand that English may appear ONLY
   // inside [SQUARE_BRACKET_TAGS] and nowhere else.
   const langInstruction = t("dm.systemPrompt.language");
+  const identityBlock = heroIdentity ? t("dm.systemPrompt.heroIdentity", {
+    identity: JSON.stringify({
+      name: heroIdentity.name.trim().slice(0, 32),
+      people: heroIdentity.people ? t(`onboarding.mirror.peoples.${heroIdentity.people}`) : undefined,
+      pronouns: heroIdentity.address ? t(`onboarding.gender_${heroIdentity.address}`) : undefined,
+    }),
+    interpolation: { escapeValue: false },
+  }) : "";
   const setting = t("dm.systemPrompt.setting");
 
   // ARC CONTEXT — current narrative arc the DM is steering toward.
@@ -122,6 +132,7 @@ ${phaseDirective}
   return `You are the Dungeon Master of a solo text RPG (simplified D&D 5e). One player.
 
 ${langInstruction}
+${identityBlock}
 ${arcBlock}
 COMBAT REFERENCES: Use the reference from the current roster verbatim in [ENEMY_DAMAGE: reference, amount], [ENEMY_ATTACK: reference], and [ALLY_DAMAGE: reference, amount].
 References such as enemy-1 and ally-1 are language independent. Use localized names in prose. New combatants can be referenced by their exact declared name in the same reply. Do not redeclare combatants already listed here. This roster replaces references from earlier turns.

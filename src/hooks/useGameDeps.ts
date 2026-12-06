@@ -13,6 +13,8 @@ import type { CombatCheckpoint } from "@/game/combatCheckpoint";
 import type { PendingTurn, TurnResolution } from "@/game/pendingTurn";
 import type { GameState, GameAction } from "@/game/state";
 
+import type { HeroNarrativeIdentity } from "@/game/heroIdentity";
+
 export type PendingAction =
   | { type: "attack" }
   | { type: "sneak" }
@@ -20,6 +22,7 @@ export type PendingAction =
   | null;
 
 export type GameDeps = {
+  heroIdentity?: HeroNarrativeIdentity;
   // i18n
   t: TFunction;
   language: "en" | "ru";
@@ -58,7 +61,7 @@ export type GameDeps = {
   setDefeatDismissed: Dispatch<SetStateAction<boolean>>;
   setShowDefeated: Dispatch<SetStateAction<boolean>>;
   setNegotiationDeclined: Dispatch<SetStateAction<boolean>>;
-  setScreen: Dispatch<SetStateAction<"select" | "game">>;
+  setScreen: Dispatch<SetStateAction<"hall" | "select" | "game">>;
   setPreparingArc: Dispatch<SetStateAction<boolean>>;
   setArcCompletedDismissed: Dispatch<SetStateAction<boolean>>;
 

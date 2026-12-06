@@ -624,6 +624,7 @@ export function useNarrative(deps: GameDeps) {
           : "";
         reply = await callDM({
           character: c, hp: h, inventory: context.consumeScoutKit ? spendScoutKit(inv) : inv, effects: eff,
+          heroIdentity: deps.heroIdentity,
           history, userMessage: apiMessage + rewardNote + endingNote + extraActionNote,
           spellSlots: stateRef.current.spellSlots,
           language, arc: stateRef.current.arc,

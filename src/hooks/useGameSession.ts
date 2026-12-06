@@ -3,19 +3,28 @@
 // ─────────────────────────────────────────────────────────────────
 
 import i18n from "@/i18n";
-import { useState } from "react";
-import type { Arc } from "@/game/arcs";
+import { useRef, useState } from "react";
+import { pickRandomTemplate, type Arc } from "@/game/arcs";
 import { rollDice } from "@/game/dice";
 import { isPotion } from "@/game/inventory";
 import { parseDMResponse } from "@/game/parser";
 import { callDM, isDmUnavailable } from "@/game/api";
-import { pickRandomTemplate } from "@/game/arcs";
 import { varyArcWithLLM } from "@/game/arcVariation";
 import { trackEvent } from "@/lib/analytics";
 import type { Character, ChatMessage } from "@/game/types";
 import type { GameDeps } from "./useGameDeps";
 
-export function useGameSession(deps: GameDeps) {
+import type { HeroNarrativeIdentity } from "@/game/heroIdentity";
+
+type OpeningScene = {
+  char: Character;
+  arc: Arc;
+  prompt: string;
+  lead?: string;
+  heroIdentity?: HeroNarrativeIdentity;
+};
+
+export function useGameSession(deps: GameDeps, fromHallRoom = false) {
   const {
     t, language, stateRef, dispatch,
     setHp, setInventory, setMessages, setEnemies, setAllies, setInCombat,
@@ -28,7 +37,8 @@ export function useGameSession(deps: GameDeps) {
     pendingPotionInfoRef, combatCheckpointRef, needsCombatCheckpointRef,
   } = deps;
 
-  const [openingRetry, setOpeningRetry] = useState<{ char: Character; arc: Arc; prompt: string } | null>(null);
+  const [openingRetry, setOpeningRetry] = useState<OpeningScene | null>(null);
+  const firstHallDeparture = useRef(fromHallRoom);
 
   function doSave(
     char: Character, currentHp: number, currentInv: string[],
@@ -50,7 +60,9 @@ export function useGameSession(deps: GameDeps) {
     trackEvent("session_saved", { characterId: char.id, messageNumber: msgs.length });
   }
 
-  async function startGame(char: Character, customPrompt?: string) {
+  async function startGame(char: Character, heroIdentity = deps.heroIdentity) {
+    const lead = firstHallDeparture.current ? t("dm.hallDeparture.lead") : undefined;
+    firstHallDeparture.current = false;
     setOpeningRetry(null);
     setShowDefeated(false);
     setDefeatPending(false);
@@ -83,11 +95,13 @@ export function useGameSession(deps: GameDeps) {
       characterName: char.name,
       arcTemplateId: template.id,
     });
-    await loadOpening(char, arc, customPrompt || t("dm.startPrompt"));
+    const prompt = lead ? t("dm.hallDeparture.prompt", { lead }) : t("dm.startPrompt");
+    await loadOpening({ char, arc, prompt, lead, heroIdentity });
   }
 
-  async function loadOpening(char: Character, arc: Arc, prompt: string) {
+  async function loadOpening(opening: OpeningScene) {
     if (deps.turnRequestInFlight.current) return;
+    const { char, arc, prompt, lead } = opening;
     deps.turnRequestInFlight.current = true;
     setLoading(true);
     setOpeningRetry(null);
@@ -95,6 +109,7 @@ export function useGameSession(deps: GameDeps) {
     try {
       const reply = await callDM({
         character: char,
+        heroIdentity: opening.heroIdentity,
         hp: char.hp,
         inventory: startInv,
         effects: [],
@@ -109,11 +124,11 @@ export function useGameSession(deps: GameDeps) {
         silentFallback: t("dm.silent"),
       });
       if (!reply.trim() || reply === t("dm.silent")) throw new Error("Empty opening scene");
-      await deps.processAndSetMessagesRef.current(char, char.hp, startInv, [], [], reply, []);
+      await deps.processAndSetMessagesRef.current(char, char.hp, startInv, [], [], lead ? `${lead}\n\n${reply}` : reply, []);
     } catch (error) {
       const text = t(isDmUnavailable(error) ? "dm.masterUnavailableOpening" : "dm.connectionError");
       setMessages([{ role: "assistant", source: "client", content: text, parsed: parseDMResponse(text) }]);
-      setOpeningRetry({ char, arc, prompt });
+      setOpeningRetry(opening);
     } finally {
       deps.turnRequestInFlight.current = false;
       setLoading(false);
@@ -256,7 +271,7 @@ export function useGameSession(deps: GameDeps) {
 
   return {
     doSave, startGame, handleStartNewArc, exitToMenu,
-    retryOpening: openingRetry ? () => loadOpening(openingRetry.char, openingRetry.arc, openingRetry.prompt) : null,
+    retryOpening: openingRetry ? () => loadOpening(openingRetry) : null,
     handleShortRest, handleLongRest, handleUseItem,
     handleContinueStory, handleDefeatedRetry, handleDefeatedUsePotion,
   };
