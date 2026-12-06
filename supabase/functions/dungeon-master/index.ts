@@ -26,7 +26,7 @@ Deno.serve(async (request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user || data.user.is_anonymous) {
+  if (error || !data.user) {
     return jsonResponse({ error: "Sign-in required" }, 401, origin);
   }
 

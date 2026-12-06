@@ -499,6 +499,8 @@
       "roomTitle": "Your room",
       "roomNarrative": "You pull the door shut and sit by the warm lamp. The Hall hums beyond the wall. The road can wait.",
       "lastJourney": "Last adventure",
+      "guestReplaceActive": "Starting a new adventure will end your current one.",
+      "confirmGuestReplace": "End current adventure and start",
       "replaceActive": "Starting a new adventure will replace your current save.",
       "confirmReplace": "Replace save and start",
       "reaction": {
@@ -548,6 +550,7 @@
     "hostName": "Brenn Copperhand",
     "signIn": "Sign in with Google",
     "nameLabel": "Your name",
+    "guestProgress": "Closing or reloading the page ends this session.",
     "nameConfirm": "Give your name",
     "nameSaveError": "The name could not be saved. Try again.",
     "signInError": "Sign-in failed. Try again.",
